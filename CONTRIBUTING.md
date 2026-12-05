@@ -60,21 +60,27 @@ A few things to keep in mind:
 - Update the README and DocsHub documentation when behaviour, packaging or platform support changes.
 - Update `PRIVACY.md` and `SECURITY.md` when network behaviour, data handling, storage or dependencies change.
 
-### Weather providers
+### Adding weather providers
 
 Nimbus is being designed around interchangeable weather providers.
 
 The planned default provider will use a weather service operated by ZFordDev, but users should also be able to configure compatible alternatives, including self-hosted services.
 
-When working on provider integrations:
+When adding a provider, follow these requirements.
 
 - Don't hard-code dependencies on the default ZFordDev service.
+- Follow the provider's published licensing requirements and API usage terms.
+- Include appropriate attribution and a link to the weather data source.
+- Respect documented rate limits and usage restrictions, and avoid unnecessary requests.
+- Keep provider configuration under the user's control and let users supply their own credentials when required.
+- Keep private and shared API credentials out of the source code.
+- Document any provider-specific setup requirements or limitations.
 - Treat responses from external providers as untrusted data.
 - Handle missing fields, timeouts, rate limits and malformed responses.
 - Keep provider-specific behaviour separate from the shared weather data model.
 - Don't expose API keys or sensitive location information in logs.
-- Avoid unnecessary network requests and respect provider usage limits.
-- Keep provider credentials and configuration under the user's control.
+
+In your pull request, link to the provider's API documentation, licence and usage terms. We only accept providers that can be integrated responsibly and meet these requirements.
 
 The provider interface is still being designed. Discuss major changes before committing to a particular architecture.
 
