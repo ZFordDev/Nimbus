@@ -57,7 +57,7 @@ def build(asset_name: str, archive: str) -> Path:
         "--add-data",
         f"{ROOT / 'src' / 'assets'}:src/assets",
         "--copy-metadata",
-        "nimbus-monitor",
+        "nimbus-weather",
         str(ROOT / "main.py"),
     ]
     subprocess.run(command, cwd=ROOT, check=True)

@@ -25,7 +25,7 @@ def _from_metadata() -> str | None:
     from importlib.metadata import PackageNotFoundError, version
 
     try:
-        return version("nimbus-monitor")
+        return version("nimbus-weather")
     except PackageNotFoundError:
         return None
 

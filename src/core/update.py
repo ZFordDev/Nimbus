@@ -29,7 +29,7 @@ def repo_url() -> str | None:
     try:
         from importlib.metadata import PackageNotFoundError, metadata
 
-        project_urls = metadata("nimbus-monitor").get_all("Project-URL") or []
+        project_urls = metadata("nimbus-weather").get_all("Project-URL") or []
     except PackageNotFoundError:
         return None
     for entry in project_urls:
