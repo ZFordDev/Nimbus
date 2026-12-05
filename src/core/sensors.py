@@ -216,5 +216,5 @@ _reader = SensorReader()
 
 
 def get_all_sensors() -> dict[str, Any]:
-    """Return all metrics in the stable schema consumed by Glint widgets."""
+    """Return all metrics in the stable schema consumed by Nimbus widgets."""
     return _reader.get_all()

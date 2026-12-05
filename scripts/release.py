@@ -1,4 +1,4 @@
-"""Build and validate Glint's minimal GitHub Release bundles."""
+"""Build and validate Nimbus's minimal GitHub Release bundles."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def verify_tag(tag: str) -> None:
 def build(asset_name: str, archive: str) -> Path:
     """Create a native PyInstaller onedir bundle and archive it."""
     build_root = ROOT / "build" / "release"
-    bundle_root = ROOT / "dist" / "Glint"
+    bundle_root = ROOT / "dist" / "Nimbus"
     output_root = ROOT / "dist-release"
     shutil.rmtree(build_root, ignore_errors=True)
     shutil.rmtree(ROOT / "dist", ignore_errors=True)
@@ -47,7 +47,7 @@ def build(asset_name: str, archive: str) -> Path:
         "--windowed",
         "--onedir",
         "--name",
-        "Glint",
+        "Nimbus",
         "--workpath",
         str(build_root),
         "--specpath",
@@ -57,7 +57,7 @@ def build(asset_name: str, archive: str) -> Path:
         "--add-data",
         f"{ROOT / 'src' / 'assets'}:src/assets",
         "--copy-metadata",
-        "glint-monitor",
+        "nimbus-monitor",
         str(ROOT / "main.py"),
     ]
     subprocess.run(command, cwd=ROOT, check=True)
@@ -65,11 +65,11 @@ def build(asset_name: str, archive: str) -> Path:
     # Put the macOS .app and documentation inside the same simple top-level
     # folder used by Windows and Linux.
     if platform.system() == "Darwin":
-        application = ROOT / "dist" / "Glint.app"
+        application = ROOT / "dist" / "Nimbus.app"
         if not application.exists():
             raise SystemExit(f"PyInstaller did not create expected bundle: {application}")
-        # A windowed onedir macOS build emits both Glint/ and the complete
-        # Glint.app. The former is only an intermediate COLLECT output; reuse
+        # A windowed onedir macOS build emits both Nimbus/ and the complete
+        # Nimbus.app. The former is only an intermediate COLLECT output; reuse
         # its name for the human-friendly release folder.
         shutil.rmtree(bundle_root)
         bundle_root.mkdir()

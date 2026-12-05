@@ -100,7 +100,7 @@ def test_shutdown_continues_after_layout_save_error(window, tmp_path, monkeypatc
     QTimer.singleShot(0, acknowledge)
     window.shutdown()
 
-    assert notices == [(True, True, "Glint will close without saving the current layout.")]
+    assert notices == [(True, True, "Nimbus will close without saving the current layout.")]
     if runtime_notice is not None:
         assert not runtime_notice.isVisible()
     assert not window._shutdown_timer.isActive()

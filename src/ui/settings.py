@@ -46,7 +46,7 @@ class SettingsWindow(QWidget):
     def __init__(self, settings: dict, hud=None) -> None:
         # This must remain top-level instead of becoming a panel owned by the
         # frameless HUD.
-        super().__init__(windowTitle="Glint Settings")
+        super().__init__(windowTitle="Nimbus Settings")
         self.settings = deepcopy(settings)
         self.resize(600, 500)
         outer_layout = QVBoxLayout(self)
@@ -58,7 +58,7 @@ class SettingsWindow(QWidget):
         form = QFormLayout(general)
         self.refresh = QSpinBox(minimum=250, maximum=60_000, suffix=" ms", value=settings["refresh_interval_ms"])
         form.addRow("Refresh interval", self.refresh)
-        self.title = QLineEdit(settings.get("title", "Glint"))
+        self.title = QLineEdit(settings.get("title", "Nimbus"))
         form.addRow("Title Name", self.title)
         self.update_notify = QCheckBox("Show a yellow dot when an update is available")
         self.update_notify.setChecked(settings.get("check_updates", False))
@@ -189,7 +189,7 @@ class SettingsWindow(QWidget):
         self.settings["refresh_interval_ms"] = self.refresh.value()
         self.settings["opacity"] = self.opacity.value() / 100
         self.settings["theme"] = self.theme.currentText()
-        self.settings["title"] = self.title.text() or "Glint"
+        self.settings["title"] = self.title.text() or "Nimbus"
         self.settings["check_updates"] = self.update_notify.isChecked()
         self.settings["custom_theme"] = dict(self.overrides)
         self.settings_changed.emit(deepcopy(self.settings))

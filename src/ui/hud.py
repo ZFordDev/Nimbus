@@ -1,4 +1,4 @@
-"""Cross-platform, painter-rendered Glint HUD shell."""
+"""Cross-platform, painter-rendered Nimbus HUD shell."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import QApplication, QMenu, QMessageBox, QWidget
 from src.core.settings_storage import load_settings, save_settings
 from src.core.theme import build_theme, color
 from src.core.update import is_newer, latest_version
-from src.core.version import glint_version
+from src.core.version import nimbus_version
 from src.ui.editor import EDGE, WINDOW_GRAB, EditBar, LayoutEditor
 from src.ui.layout import DEFAULT_LAYOUT, create_widgets, load_layout, save_layout
 
@@ -63,7 +63,7 @@ class UpdateChecker(QThread):
     def run(self) -> None:
         # ZFordDev: cancellation can arrive during the request, so check again before publishing its result.
         while not self._stop.is_set():
-            available = is_newer(latest_version(), glint_version())
+            available = is_newer(latest_version(), nimbus_version())
             if self._stop.is_set():
                 break
             self.checked.emit(available)
@@ -149,22 +149,22 @@ class GlassHUD(QWidget):
         self.update()
 
     def _show_save_error(self, item: str, error: OSError, *, exiting: bool = False) -> None:
-        logger.warning("Glint could not save its %s: %s", item, error)
-        message = f"Glint could not save its {item}."
+        logger.warning("Nimbus could not save its %s: %s", item, error)
+        message = f"Nimbus could not save its {item}."
         if exiting:
             if self._save_notice is not None:
                 self._save_notice.close()
-            notice = QMessageBox(QMessageBox.Icon.Warning, "Glint", message, parent=self)
-            notice.setInformativeText("Glint will close without saving the current layout.")
+            notice = QMessageBox(QMessageBox.Icon.Warning, "Nimbus", message, parent=self)
+            notice.setInformativeText("Nimbus will close without saving the current layout.")
             notice.exec()
             return
 
         if self._save_notice is None:
-            self._save_notice = QMessageBox(QMessageBox.Icon.Warning, "Glint", "", parent=self)
+            self._save_notice = QMessageBox(QMessageBox.Icon.Warning, "Nimbus", "", parent=self)
             self._save_notice.setModal(False)
         self._save_notice_item = item
         self._save_notice.setText(message)
-        self._save_notice.setInformativeText("Glint is still running. You can try again.")
+        self._save_notice.setInformativeText("Nimbus is still running. You can try again.")
         self._save_notice.show()
 
     def _dismiss_save_error(self, item: str) -> None:
@@ -303,7 +303,7 @@ class GlassHUD(QWidget):
         painter.setPen(QPen(color(self.theme, "border", "#2DFFFFFF"), 1))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRoundedRect(rect, radius, radius)
-        title = self.settings.get("title", "Glint")
+        title = self.settings.get("title", "Nimbus")
         painter.setFont(QFont(self.theme.get("font", "Sans Serif"), 8))
         painter.setPen(color(self.theme, "header", "#80F0F0F0"))
         title_width = painter.fontMetrics().horizontalAdvance(title)
@@ -314,7 +314,7 @@ class GlassHUD(QWidget):
             painter.drawEllipse(self.width() // 2 + title_width // 2 + 4, 8, 4, 4)
         for widget in self.widgets:
             widget.draw(painter)
-        label = glint_version()
+        label = nimbus_version()
         painter.setFont(QFont(self.theme.get("font", "Sans Serif"), 7))
         painter.setPen(color(self.theme, "footer", "#66F0F0F0"))
         painter.drawText(
@@ -433,10 +433,10 @@ class GlassHUD(QWidget):
             if self._shutdown_notice is None and time.monotonic() - self._shutdown_started >= 5:
                 self._shutdown_notice = QMessageBox(
                     self,
-                    windowTitle="Glint is waiting to exit",
+                    windowTitle="Nimbus is waiting to exit",
                     text="A system provider or update request has not finished.\n\n"
-                    "Glint will stay open and responsive until it finishes. "
-                    "If it does not recover, use your operating system's process manager to close Glint.",
+                    "Nimbus will stay open and responsive until it finishes. "
+                    "If it does not recover, use your operating system's process manager to close Nimbus.",
                 )
                 self._shutdown_notice.show()
             return

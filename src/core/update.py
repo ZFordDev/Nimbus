@@ -1,4 +1,4 @@
-"""Opt-in update notification lookups. Glint never self-updates; it only reports."""
+"""Opt-in update notification lookups. Nimbus never self-updates; it only reports."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import re
 import urllib.request
 from typing import Any
 
-from src.core.version import PYPROJECT, glint_version
+from src.core.version import PYPROJECT, nimbus_version
 
 try:
     import tomllib
@@ -29,7 +29,7 @@ def repo_url() -> str | None:
     try:
         from importlib.metadata import PackageNotFoundError, metadata
 
-        project_urls = metadata("glint-monitor").get_all("Project-URL") or []
+        project_urls = metadata("nimbus-monitor").get_all("Project-URL") or []
     except PackageNotFoundError:
         return None
     for entry in project_urls:
@@ -79,7 +79,7 @@ def is_newer(latest: str | None, current: str | None) -> bool:
 
 
 def _fetch_json(url: str, timeout: float = 5.0) -> dict[str, Any] | None:
-    request = urllib.request.Request(url, headers={"User-Agent": "Glint/" + glint_version()})
+    request = urllib.request.Request(url, headers={"User-Agent": "Nimbus/" + nimbus_version()})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             payload = json.loads(response.read().decode("utf-8"))

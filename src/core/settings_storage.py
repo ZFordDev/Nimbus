@@ -18,7 +18,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "opacity": 1.0,
     "theme": "default",
     "layout": "default",
-    "title": "Glint",
+    "title": "Nimbus",
     "check_updates": False,
     "custom_theme": {},
     "window": {"x": None, "y": None},
@@ -27,7 +27,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
 
 def config_dir() -> Path:
     root = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppConfigLocation)
-    path = Path(root or Path.home() / ".config" / "Glint")
+    path = Path(root or Path.home() / ".config" / "Nimbus")
     path.mkdir(parents=True, exist_ok=True)
     return path
 

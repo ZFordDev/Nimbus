@@ -30,7 +30,7 @@ def test_settings_window_emits_custom_title():
     window.title.setText("My Rig")
     assert emitted[-1]["title"] == "My Rig"
     window.title.setText("")
-    assert emitted[-1]["title"] == "Glint"
+    assert emitted[-1]["title"] == "Nimbus"
     window.close()
     app.processEvents()
 
@@ -128,7 +128,7 @@ def test_tray_get_update_visibility(monkeypatch):
 
 
 @pytest.mark.parametrize("has_screen", [True, False])
-def test_show_glint_recenters_on_primary_display(monkeypatch, has_screen):
+def test_show_nimbus_recenters_on_primary_display(monkeypatch, has_screen):
     from src.ui.tray import TrayManager
 
     app = QApplication.instance() or QApplication([])
@@ -158,7 +158,7 @@ def test_open_releases_uses_github_page(monkeypatch):
     monkeypatch.setattr("src.ui.tray.webbrowser.open", lambda url: calls.append(url))
     tray = TrayManager(app, Mock())
     tray.open_releases()
-    assert calls == ["https://github.com/ZFordDev/Glint/releases/latest"]
+    assert calls == ["https://github.com/ZFordDev/Nimbus/releases/latest"]
     app.processEvents()
 
 
@@ -218,7 +218,7 @@ def test_startup_launch_arguments_frozen_vs_source(monkeypatch):
 def test_autostart_content_quotes_executable_paths(monkeypatch):
     from src.ui.tray import TrayManager
 
-    spaced = "C:\\Program Files\\Glint.exe"
+    spaced = "C:\\Program Files\\Nimbus.exe"
     monkeypatch.setattr(TrayManager, "_launch_arguments", staticmethod(lambda: [spaced]))
 
     monkeypatch.setattr("src.ui.tray.platform.system", lambda: "Windows")
@@ -262,7 +262,7 @@ def test_hardware_acceleration_kept_when_not_low_spec(monkeypatch):
 def test_autostart_escapes_unusual_paths(monkeypatch):
     from src.ui.tray import TrayManager
 
-    unusual = r"C:\Apps\Glint&Tools\python.exe"
+    unusual = r"C:\Apps\Nimbus&Tools\python.exe"
     monkeypatch.setattr(
         TrayManager,
         "_launch_arguments",
@@ -273,4 +273,4 @@ def test_autostart_escapes_unusual_paths(monkeypatch):
     assert TrayManager._startup_content() == f'@start "" "{unusual}"\n'
 
     monkeypatch.setattr("src.ui.tray.platform.system", lambda: "Darwin")
-    assert "<string>C:\\Apps\\Glint&amp;Tools\\python.exe</string>" in (TrayManager._startup_content())
+    assert "<string>C:\\Apps\\Nimbus&amp;Tools\\python.exe</string>" in (TrayManager._startup_content())

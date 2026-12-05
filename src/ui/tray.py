@@ -23,7 +23,7 @@ class TrayManager:
         self.tray = QSystemTrayIcon(QIcon(str(icon)), app)
 
         menu = QMenu()
-        menu.addAction("Show Glint", self.show_hud)
+        menu.addAction("Show Nimbus", self.show_hud)
         menu.addAction("Settings", hud.open_settings)
         menu.addAction("Edit Layout", hud.enter_edit_mode)
 
@@ -48,15 +48,15 @@ class TrayManager:
     def startup_path() -> Path:
         if platform.system() == "Windows":
             return (
-                Path(os.environ.get("APPDATA", Path.home())) / "Microsoft/Windows/Start Menu/Programs/Startup/Glint.cmd"
+                Path(os.environ.get("APPDATA", Path.home())) / "Microsoft/Windows/Start Menu/Programs/Startup/Nimbus.cmd"
             )
 
         if platform.system() == "Darwin":
-            return Path.home() / "Library/LaunchAgents/dev.zford.glint.plist"
+            return Path.home() / "Library/LaunchAgents/dev.zford.nimbus.plist"
 
         return (
             Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.ConfigLocation))
-            / "autostart/glint.desktop"
+            / "autostart/nimbus.desktop"
         )
 
     @staticmethod
@@ -91,14 +91,14 @@ class TrayManager:
             return (
                 '<?xml version="1.0" encoding="UTF-8"?>'
                 '<plist version="1.0"><dict>'
-                "<key>Label</key><string>dev.zford.glint</string>"
+                "<key>Label</key><string>dev.zford.nimbus</string>"
                 f"<key>ProgramArguments</key><array>{entries}</array>"
                 "<key>RunAtLoad</key><true/></dict></plist>"
             )
 
         # Linux desktop-entry Exec values have their own escaping rules.
         exec_value = " ".join(shell_quote(arg) for arg in args)
-        return f"[Desktop Entry]\nType=Application\nName=Glint\nExec={exec_value}\nX-GNOME-Autostart-enabled=true\n"
+        return f"[Desktop Entry]\nType=Application\nName=Nimbus\nExec={exec_value}\nX-GNOME-Autostart-enabled=true\n"
 
     def toggle_startup(self, enabled: bool) -> None:
         path = self.startup_path()
@@ -117,7 +117,7 @@ class TrayManager:
     def show_hud(self) -> None:
         screen = self.app.primaryScreen()
         if screen is not None:
-            # ZFordDev: Bring Glint back when its old monitor is gone.
+            # ZFordDev: Bring Nimbus back when its old monitor is gone.
             frame = self.hud.frameGeometry()
             frame.moveCenter(screen.availableGeometry().center())
             self.hud.move(frame.topLeft())
@@ -129,7 +129,7 @@ class TrayManager:
         self.get_update_action.setVisible(available)
 
     def open_releases(self) -> None:
-        # Glint never self-updates; opening the release page hands
+        # Nimbus never self-updates; opening the release page hands
         # the decision to the user.
         url = releases_page_url()
 

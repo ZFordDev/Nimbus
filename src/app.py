@@ -1,4 +1,4 @@
-"""Glint application entry point."""
+"""Nimbus application entry point."""
 
 import sys
 
@@ -27,12 +27,12 @@ def _maybe_disable_hardware_acceleration() -> None:
 def main() -> int:
     _maybe_disable_hardware_acceleration()
     app = QApplication(sys.argv)
-    app.setApplicationName("Glint")
+    app.setApplicationName("Nimbus")
     app.setOrganizationName("ZFordDev")
     app.setQuitOnLastWindowClosed(False)
     hud = GlassHUD()
     hud.show()
     tray = TrayManager(app, hud)
     hud.tray = tray  # Lets the HUD surface update notifications in the tray menu.
-    app._glint_objects = (hud, tray)  # Keep Python wrappers alive.
+    app._nimbus_objects = (hud, tray)  # Keep Python wrappers alive.
     return app.exec()

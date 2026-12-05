@@ -1,23 +1,23 @@
-# Contributing to Glint
+# Contributing to Nimbus
 
-Thank you for helping improve Glint. Bug reports, platform testing, documentation, design feedback, and focused code contributions are all welcome.
+Thank you for helping improve Nimbus. Bug reports, platform testing, documentation, design feedback, and focused code contributions are all welcome.
 
-Please report security vulnerabilities through the private process in [SECURITY.md](SECURITY.md). Glint also follows the broader [ZFordDev project standards](https://github.com/ZFordDev/ZFordDev/blob/main/STANDARDS.md).
+Please report security vulnerabilities through the private process in [SECURITY.md](SECURITY.md). Nimbus also follows the broader [ZFordDev project standards](https://github.com/ZFordDev/ZFordDev/blob/main/STANDARDS.md).
 
 ## Before you begin
 
-- Search the [issue tracker](https://github.com/ZFordDev/Glint/issues) for an existing report.
+- Search the [issue tracker](https://github.com/ZFordDev/Nimbus/issues) for an existing report.
 - Open an issue before starting a substantial feature or architectural change.
-- Keep changes aligned with Glint's lightweight, local-only system-monitoring role.
+- Keep changes aligned with Nimbus's lightweight, local-only system-monitoring role.
 - Never include private machine information, usernames, hostnames, or unrelated logs in a report.
 
 ## Development setup
 
-Glint requires Python 3.12 or later and a graphical desktop session.
+Nimbus requires Python 3.12 or later and a graphical desktop session.
 
 ```bash
-git clone https://github.com/ZFordDev/Glint.git
-cd Glint
+git clone https://github.com/ZFordDev/Nimbus.git
+cd Nimbus
 python -m venv .venv
 # Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
@@ -53,7 +53,7 @@ ruff check .
 python -m pytest
 ```
 
-Also launch Glint and manually exercise the changed workflow. Platform-sensitive changes should be tested on Windows, macOS, and Linux when possible. If you cannot test a platform, say so clearly in the pull request.
+Also launch Nimbus and manually exercise the changed workflow. Platform-sensitive changes should be tested on Windows, macOS, and Linux when possible. If you cannot test a platform, say so clearly in the pull request.
 
 For UI changes, check HUD dragging, the independent Settings window, tray restoration, opacity, both built-in themes, customizable title text, layout editing, color overrides, update-notification settings, and behavior when optional sensor values are unavailable.
 
@@ -77,10 +77,10 @@ Clear, present-tense commit messages are appreciated.
 
 Please include:
 
-- Glint version and whether it came from a release archive or source
+- Nimbus version and whether it came from a release archive or source
 - Operating system, version, architecture, desktop environment, and display server where relevant
 - CPU/GPU model and driver when the problem involves sensors
 - Clear reproduction steps and expected versus actual behavior
 - Relevant logs or screenshots with personal information removed
 
-Thank you for contributing to Glint.
+Thank you for contributing to Nimbus.

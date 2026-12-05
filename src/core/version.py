@@ -1,4 +1,4 @@
-"""Glint version resolution for source, installed, and frozen environments."""
+"""Nimbus version resolution for source, installed, and frozen environments."""
 
 from __future__ import annotations
 
@@ -25,12 +25,12 @@ def _from_metadata() -> str | None:
     from importlib.metadata import PackageNotFoundError, version
 
     try:
-        return version("glint-monitor")
+        return version("nimbus-monitor")
     except PackageNotFoundError:
         return None
 
 
 @lru_cache(maxsize=1)
-def glint_version() -> str:
+def nimbus_version() -> str:
     """Return the version string, preferring the source tree over installed metadata."""
     return _from_pyproject() or _from_metadata() or "dev"

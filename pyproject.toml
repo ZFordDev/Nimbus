@@ -3,8 +3,8 @@ requires = ["setuptools>=84.2.1", "wheel>=0.48.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "glint-monitor"
-version = "1.0.8rc1"
+name = "nimbus-monitor"
+version = "0.1.0"
 description = "A Modern Painter-Rendered Desktop System Monitor"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -24,10 +24,10 @@ license = { text = "MIT" }
 keywords = ["system-monitor", "hud", "qt", "desktop", "windows", "linux", "macos"]
 
 [project.scripts]
-glint = "src.app:main"
+nimbus = "src.app:main"
 
 [project.urls]
-Repository = "https://github.com/ZFordDev/Glint"
+Repository = "https://github.com/ZFordDev/Nimbus"
 
 [tool.setuptools.packages.find]
 where = ["."]

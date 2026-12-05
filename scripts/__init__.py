@@ -1,1 +1,1 @@
-"""Glint development and release automation."""
+"""Nimbus development and release automation."""

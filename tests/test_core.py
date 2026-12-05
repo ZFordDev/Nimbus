@@ -28,17 +28,17 @@ def test_invalid_json_uses_defaults(tmp_path):
     assert load_settings(target) == DEFAULT_SETTINGS
 
 
-def test_old_settings_default_to_glint_title(tmp_path):
+def test_old_settings_default_to_nimbus_title(tmp_path):
     # Regression: settings written by earlier builds lack the "title" field.
     target = tmp_path / "settings.json"
     target.write_text('{"theme": "default"}', encoding="utf-8")
-    assert load_settings(target)["title"] == "Glint"
+    assert load_settings(target)["title"] == "Nimbus"
 
 
-def test_empty_title_falls_back_to_glint(tmp_path):
+def test_empty_title_falls_back_to_nimbus(tmp_path):
     target = tmp_path / "settings.json"
     target.write_text('{"title": ""}', encoding="utf-8")
-    assert load_settings(target)["title"] == "Glint"
+    assert load_settings(target)["title"] == "Nimbus"
 
 
 def test_custom_title_round_trips(tmp_path):
@@ -411,12 +411,12 @@ def test_build_theme_does_not_mutate_base_theme():
     assert load_theme("default")["colors"]["warning"] == base["colors"]["warning"]
 
 
-def test_glint_version_matches_pyproject():
+def test_nimbus_version_matches_pyproject():
     from src.core import version as version_module
 
     with version_module.PYPROJECT.open("rb") as source:
         expected = version_module.tomllib.load(source)["project"]["version"]
-    assert version_module.glint_version() == expected
+    assert version_module.nimbus_version() == expected
 
 
 def test_update_is_newer_matrix():
@@ -440,14 +440,14 @@ def test_update_compares_release_candidates():
         assert not is_newer(older, newer)
     assert not is_newer("1.0.8rc1", "1.0.8rc1")
     assert not is_newer("1.0.9rc", "1.0.8")
-    assert is_newer("1.0.2.5", "1.0.2")  # Historical Glint tag.
+    assert is_newer("1.0.2.5", "1.0.2")  # Historical Nimbus tag.
 
 
 def test_update_urls_derived_from_pyproject():
     from src.core import update as update_module
 
-    assert update_module.latest_release_url() == "https://api.github.com/repos/ZFordDev/Glint/releases/latest"
-    assert update_module.releases_page_url() == "https://github.com/ZFordDev/Glint/releases/latest"
+    assert update_module.latest_release_url() == "https://api.github.com/repos/ZFordDev/Nimbus/releases/latest"
+    assert update_module.releases_page_url() == "https://github.com/ZFordDev/Nimbus/releases/latest"
 
 
 def test_repo_url_falls_back_to_installed_metadata(monkeypatch, tmp_path):
@@ -456,8 +456,8 @@ def test_repo_url_falls_back_to_installed_metadata(monkeypatch, tmp_path):
     from src.core import update as update_module
 
     monkeypatch.setattr(update_module, "PYPROJECT", tmp_path / "missing.toml")
-    assert update_module.repo_url() == "https://github.com/ZFordDev/Glint"
-    assert update_module.latest_release_url() == "https://api.github.com/repos/ZFordDev/Glint/releases/latest"
+    assert update_module.repo_url() == "https://github.com/ZFordDev/Nimbus"
+    assert update_module.latest_release_url() == "https://api.github.com/repos/ZFordDev/Nimbus/releases/latest"
 
 
 def test_repo_url_requires_repository_entry(monkeypatch, tmp_path):
@@ -469,7 +469,7 @@ def test_repo_url_requires_repository_entry(monkeypatch, tmp_path):
 
     class Meta:
         def get_all(self, key):
-            return ["Source, https://example.invalid/glint"]
+            return ["Source, https://example.invalid/nimbus"]
 
     monkeypatch.setattr(importlib.metadata, "metadata", lambda name: Meta())
     assert update_module.repo_url() is None
