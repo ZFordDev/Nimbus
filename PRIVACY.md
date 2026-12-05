@@ -34,7 +34,7 @@ This includes:
 
 - HUD position, size and layout
 - Theme, colours and opacity
-- Display and refresh preferences
+- Display preferences
 - Application settings
 
 Weather-specific settings, including your chosen location and provider configuration, are planned to be stored locally.

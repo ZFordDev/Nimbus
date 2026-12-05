@@ -18,7 +18,7 @@ Nimbus aims to keep an eye on the sky and your desktop clean.
 
 Your local weather and forecasts will live in a small, translucent HUD on your desktop. Drag it where you want it, choose a look that fits your desktop, and get back to what you were doing.
 
-> **A little heads-up:** Nimbus is in early development. It's built on the foundations of Glint and, right now, there's still a lot more Glint than Nimbus under the hood.
+> **A little heads-up:** This early build shows a single message, **coming soon please wait**. Weather is still in development.
 
 ## See Nimbus in action
 
@@ -45,7 +45,6 @@ Nimbus inherits the following desktop controls from Glint. These may change as d
 | --- | --- |
 | Left-click and drag the HUD | Move Nimbus, it'll remember where you left it |
 | Right-click the HUD | Open Settings or exit Nimbus |
-| Tray → *Edit Layout* (or Settings → Layout) | Edit widgets live on your desktop: drag them around, resize them and snap them to a neat grid. Right-click a widget to add or remove one. *Save* keeps your changes, while *Discard* or *Esc* throws the session away |
 | Double-click the tray icon | Show and raise the HUD |
 | Open the tray menu | Show Nimbus, open Settings, manage autostart or exit |
 
@@ -53,7 +52,7 @@ If Nimbus goes missing after you disconnect a monitor, select **Show Nimbus** in
 
 Settings and layouts are stored in your operating system's application configuration directory.
 
-Nimbus inherits Glint's save-failure handling, allowing you to retry failed settings and layout saves rather than silently losing your changes.
+Nimbus lets you retry failed settings saves. The layout editor will return when weather widgets are available.
 
 ## Your computer. Your data.
 
@@ -110,7 +109,7 @@ Cross-platform testing is planned for Windows, macOS and Linux.
 
 It's early days!
 
-Nimbus started as a derivative of Glint, giving it a solid foundation without having to reinvent the wheel. Right now, the focus is on removing system monitoring functionality and building the weather provider architecture.
+Nimbus keeps Glint's desktop HUD and tray controls. The system monitor has been removed, and the weather provider system is the next phase of development.
 
 There's plenty of work ahead. Check back soon for more details and a bunch of issues you can jump into if you'd like to help out.
 
