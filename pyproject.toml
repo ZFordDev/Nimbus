@@ -3,9 +3,9 @@ requires = ["setuptools>=84.2.1", "wheel>=0.48.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "nimbus-monitor"
+name = "nimbus-weather"
 version = "0.1.0"
-description = "A Modern Painter-Rendered Desktop System Monitor"
+description = "A lightweight, customisable desktop weather HUD"
 readme = "README.md"
 requires-python = ">=3.12"
 authors = [
@@ -19,9 +19,8 @@ dependencies = [
     "pywin32>=312; platform_system == 'Windows'"
 ]
 
-# Optional but recommended
 license = { text = "MIT" }
-keywords = ["system-monitor", "hud", "qt", "desktop", "windows", "linux", "macos"]
+keywords = ["weather", "forecast", "hud", "qt", "desktop", "windows", "linux", "macos"]
 
 [project.scripts]
 nimbus = "src.app:main"
@@ -37,12 +36,12 @@ include = ["src*"]
 src = ["themes.json", "assets/*.svg"]
 
 [project.optional-dependencies]
-dev = ["pytest>=9.2.0", "ruff>=0.17.6", "tomli>=2.5.0; python_version < '3.11'"]
-release = ["pyinstaller>=6.22.3", "tomli>=2.5.0; python_version < '3.11'"]
+dev = ["pytest>=9.2.0", "ruff>=0.17.6", "tomli>=2.5.0; python_version < '3.12'"]
+release = ["pyinstaller>=6.22.3", "tomli>=2.5.0; python_version < '3.12'"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 120
-target-version = "py310"
+target-version = "py312"

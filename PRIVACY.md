@@ -1,36 +1,110 @@
 # Nimbus Privacy Statement
 
-**Effective date:** v1.0.4 (September 2026)
+**Status:** Draft - Nimbus is in early development  
+**Last updated:** 5 December 2026
 
-## Local-only monitoring
+## Privacy by design
 
-Nimbus is a local desktop system monitor. It reads operating-system and hardware metrics to render the HUD on your device. Nimbus does not upload, synchronise, sell, or otherwise transmit those readings.
+Nimbus is a desktop weather application being built with privacy and user control in mind.
 
-## What Nimbus reads
+Your desktop, your configuration, your choice of weather provider.
 
-- CPU and memory utilisation
-- Mounted-disk labels and utilisation
-- Network byte counters used to calculate current upload and download rates
-- Temperature and GPU utilisation when exposed by the operating system, driver, WMI, or `nvidia-smi`
+Unlike a fully offline application, Nimbus will need to communicate with a weather service to retrieve forecasts and current conditions. We aim to keep those requests limited to the information needed to provide weather updates.
 
-These readings are held only long enough to update the display. Nimbus does not maintain a monitoring history or write sensor values to disk.
+Nimbus is still in early development. This statement describes the intended privacy model, which will be reviewed as features and services are implemented.
 
-## What Nimbus stores
+## What Nimbus needs
 
-Nimbus stores a small local configuration containing the refresh interval, opacity, selected theme, layout name, and HUD position. It also stores JSON layout files describing the HUD size and widget placement. These files remain in the operating system's application configuration directory.
+To display weather information, Nimbus is planned to use:
 
-Nimbus has:
+- Your configured weather location, such as a city or coordinates
+- Your preferred weather provider
+- Weather information returned by that provider
+- Your chosen update interval and display preferences
 
-- no accounts or sign-in;
-- no analytics or telemetry;
-- no advertising or tracking;
-- no cloud storage or synchronisation; and
-- an optional update checker that contacts GitHub only when you enable it in Settings.
+Nimbus will periodically request updated weather information for your configured location.
 
-When update checking is enabled, Nimbus makes a background request to the GitHub Releases API to see whether a newer release tag exists. The request is made without an account or Nimbus-specific identifier. GitHub may process the request's normal network metadata under [GitHub's privacy terms](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement). Nimbus does not send sensor readings, preferences, layouts, usernames, hostnames, or other application data in that request.
+You will be able to choose which supported provider Nimbus contacts, including compatible self-hosted services.
 
-Update checking is disabled by default. You can turn it off at any time in Settings. Nimbus never downloads or installs updates itself; selecting an available update opens the GitHub release page in your browser. You can also download releases manually from [GitHub Releases](https://github.com/ZFordDev/Nimbus/releases).
+## What Nimbus stores locally
+
+Nimbus inherits its local configuration system from Glint.
+
+This includes:
+
+- HUD position, size and layout
+- Theme, colours and opacity
+- Display and refresh preferences
+- Application settings
+
+Weather-specific settings, including your chosen location and provider configuration, are planned to be stored locally.
+
+Configuration and layout files are stored in your operating system's application configuration directory.
+
+Nimbus does not plan to synchronise these files to a cloud account.
+
+## Weather providers and network requests
+
+Nimbus is being designed to support multiple weather providers.
+
+The planned default will be a weather service operated by ZFordDev, allowing Nimbus to work without requiring users to create an account or obtain an API key.
+
+Weather requests will contain the location information needed to retrieve relevant weather data.
+
+As with ordinary internet requests, the receiving service and its hosting infrastructure may also receive network information such as your IP address.
+
+Different providers may have different privacy policies, logging practices and data retention periods.
+
+If you configure a third-party or self-hosted provider, requests will be directed to that service rather than the default ZFordDev weather service.
+
+The official weather backend's logging and retention policies will be documented before public deployment.
+
+## Accounts, analytics and advertising
+
+Nimbus is being developed without:
+
+- Mandatory accounts or sign-in
+- Behavioural analytics or advertising trackers
+- Advertising
+- Cloud synchronisation of personal settings
+- A requirement to use the official ZFordDev weather provider
+
+The intention is to collect only what is necessary to deliver the weather information you've requested.
+
+## Update checking
+
+Nimbus inherits an optional update notification feature from Glint.
+
+When enabled, this feature contacts GitHub's public Releases API to check for newer versions.
+
+GitHub may process normal request metadata under its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement).
+
+Nimbus does not intend to send your configured weather location, layouts or preferences as part of update checks.
+
+The existing update mechanism does not automatically download or install releases.
+
+## Your choices
+
+Nimbus is being designed to let you:
+
+- Choose your weather provider
+- Use a compatible self-hosted service
+- Change or remove your configured weather location
+- Control how frequently weather information is refreshed
+- Keep your application preferences on your own device
+
+Without a weather provider or internet connection, live weather updates will not be available.
+
+## Development status
+
+Nimbus is not yet a finished weather application.
+
+The weather provider system, default backend and related privacy protections are still being developed.
+
+This statement will be updated to reflect the actual implementation before Nimbus's first public weather release.
 
 ## Questions
 
-For privacy questions, open an issue at [github.com/ZFordDev/Nimbus/issues](https://github.com/ZFordDev/Nimbus/issues) or inspect the source code in this repository.
+For privacy questions, open an issue at [github.com/ZFordDev/Nimbus/issues](https://github.com/ZFordDev/Nimbus/issues) or inspect the [source code](https://github.com/ZFordDev/Nimbus).
+
+For potentially sensitive security or privacy vulnerabilities, please use the private reporting instructions in [SECURITY.md](SECURITY.md).
