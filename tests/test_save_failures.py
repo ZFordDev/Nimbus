@@ -19,7 +19,6 @@ app = QApplication.instance() or QApplication([])
 def window(monkeypatch, tmp_path):
     monkeypatch.setattr(settings_storage, "config_dir", lambda: tmp_path)
     monkeypatch.setattr(layout, "config_dir", lambda: tmp_path)
-    monkeypatch.setattr(hud_module.SensorWorker, "start", lambda *args: None)
     hud = hud_module.GlassHUD()
     hud.show()
     yield hud
@@ -31,23 +30,23 @@ def window(monkeypatch, tmp_path):
 
 
 def test_settings_save_failure_leaves_window_usable(window, tmp_path):
-    window.apply_settings({**window.settings, "title": "Original"})
+    window.apply_settings({**window.settings, "opacity": 0.9})
     original = (tmp_path / "settings.json").read_bytes()
     blocker = tmp_path / "settings.tmp"
     blocker.mkdir()
 
-    window.apply_settings({**window.settings, "title": "Retry"})
+    window.apply_settings({**window.settings, "opacity": 0.7})
 
     assert (tmp_path / "settings.json").read_bytes() == original
-    assert window.settings["title"] == "Original"
+    assert window.settings["opacity"] == 0.9
     notice = window.findChild(QMessageBox)
     assert notice.isVisible() and not notice.isModal()
     assert "settings" in notice.text()
 
     blocker.rmdir()
-    window.apply_settings({**window.settings, "title": "Retry"})
-    assert settings_storage.load_settings()["title"] == "Retry"
-    assert window.settings["title"] == "Retry"
+    window.apply_settings({**window.settings, "opacity": 0.7})
+    assert settings_storage.load_settings()["opacity"] == 0.7
+    assert window.settings["opacity"] == 0.7
     assert not notice.isVisible()
 
 
@@ -66,7 +65,7 @@ def test_layout_save_failure_keeps_edits_for_retry(window, tmp_path):
     notice = window.findChild(QMessageBox)
     assert "layout" in notice.text()
 
-    window.apply_settings({**window.settings, "title": "Settings still save"})
+    window.apply_settings({**window.settings, "opacity": 0.9})
     assert notice.isVisible()
 
     blocker.rmdir()
@@ -81,7 +80,7 @@ def test_shutdown_continues_after_layout_save_error(window, tmp_path, monkeypatc
     runtime_notice = None
     if existing_warning:
         (tmp_path / "settings.tmp").mkdir()
-        window.apply_settings({**window.settings, "title": "Unsaved"})
+        window.apply_settings({**window.settings, "opacity": 0.7})
         runtime_notice = window.findChild(QMessageBox)
         assert runtime_notice.isVisible()
 

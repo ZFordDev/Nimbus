@@ -6,10 +6,11 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt6.QtCore import QPoint, QRect
+from PyQt6.QtCore import QPoint, QRect, Qt
 from PyQt6.QtWidgets import QApplication
 
 from src.core.settings_storage import DEFAULT_SETTINGS
+from src.ui.layout import DEFAULT_LAYOUT
 from src.ui.settings import SettingsWindow
 
 
@@ -22,15 +23,15 @@ def test_settings_is_an_independent_window():
     app.processEvents()
 
 
-def test_settings_window_emits_custom_title():
+def test_placeholder_settings_offer_general_and_appearance():
+    # ZFordDev: keep appearance controls available while the layout page is tucked away.
     app = QApplication.instance() or QApplication([])
     window = SettingsWindow(DEFAULT_SETTINGS)
     emitted = []
     window.settings_changed.connect(emitted.append)
-    window.title.setText("My Rig")
-    assert emitted[-1]["title"] == "My Rig"
-    window.title.setText("")
-    assert emitted[-1]["title"] == "Nimbus"
+    assert [window.navigation.item(i).text() for i in range(window.navigation.count())] == ["General", "Appearance"]
+    window.opacity.setValue(65)
+    assert emitted[-1]["opacity"] == 0.65
     window.close()
     app.processEvents()
 
@@ -108,9 +109,9 @@ def test_hud_apply_settings_merges_custom_theme(monkeypatch):
 
     app = QApplication.instance() or QApplication([])
     hud, _ = _make_hud(monkeypatch)
-    updated = {**DEFAULT_SETTINGS, "custom_theme": {"track": "#FF654321"}}
+    updated = {**DEFAULT_SETTINGS, "custom_theme": {"text": "#FF654321"}}
     hud.apply_settings(updated)
-    assert hud.theme["colors"]["track"] == QColor("#FF654321").name(QColor.NameFormat.HexArgb)
+    assert hud.theme["colors"]["text"] == QColor("#FF654321").name(QColor.NameFormat.HexArgb)
     app.processEvents()
 
 
@@ -120,6 +121,7 @@ def test_tray_get_update_visibility(monkeypatch):
     app = QApplication.instance() or QApplication([])
     hud = _fake_hud_hooks()
     tray = TrayManager(app, hud)
+    assert all(action.text() != "Edit Layout" for action in tray.tray.contextMenu().actions())
     tray.set_update_available(False)
     assert not tray.get_update_action.isVisible()
     tray.set_update_available(True)
@@ -169,10 +171,25 @@ def _make_hud(monkeypatch, settings=None):
     baseline = dict(settings) if settings is not None else dict(DEFAULT_SETTINGS)
     monkeypatch.setattr(hud_module, "load_settings", lambda: dict(baseline))
     monkeypatch.setattr(hud_module, "save_settings", lambda settings: settings)
-    monkeypatch.setattr(hud_module, "load_layout", lambda *a, **k: {"width": 280, "height": 290, "widgets": []})
+    monkeypatch.setattr(hud_module, "load_layout", lambda *a, **k: DEFAULT_LAYOUT)
     saved_layouts = []
     monkeypatch.setattr(hud_module, "save_layout", lambda *a: saved_layouts.append(a))
     return hud_module.GlassHUD(), saved_layouts
+
+
+def test_fresh_hud_paints_only_placeholder(monkeypatch):
+    # ZFordDev: keep the exact message and catch any leftover title, footer or metric text.
+    app = QApplication.instance() or QApplication([])
+    hud, _ = _make_hud(monkeypatch)
+    painter = Mock()
+    monkeypatch.setattr("src.ui.hud.QPainter", Mock(return_value=painter, RenderHint=Mock()))
+    hud.paintEvent(None)
+    assert hud.widgets == []
+    assert hud.size().height() == DEFAULT_LAYOUT["height"]
+    painter.drawText.assert_called_once_with(
+        hud.rect().adjusted(1, 1, -1, -1), Qt.AlignmentFlag.AlignCenter, "coming soon please wait"
+    )
+    app.processEvents()
 
 
 def test_hud_shutdown_saves_layout(monkeypatch):
@@ -180,17 +197,13 @@ def test_hud_shutdown_saves_layout(monkeypatch):
     monkeypatch.setattr("src.ui.hud.QApplication.instance", staticmethod(lambda: Mock()))
     hud, saved = _make_hud(monkeypatch)
     hud.shutdown()
-    # ZFordDev: complete the deferred shutdown once the sensor thread has joined.
-    assert hud.sensor_worker.wait(5000)
-    if hud._shutdown_timer.isActive():
-        hud._finish_shutdown()
     assert len(saved) == 1  # Regression: every exit path must persist the layout.
-    assert not hud.sensor_worker.isRunning()  # Sampling must stop before quit.
+    assert not hud._shutdown_timer.isActive()
     app.processEvents()
 
 
 def _fake_hud_hooks():
-    return SimpleNamespace(open_settings=lambda: None, enter_edit_mode=lambda: None, shutdown=Mock())
+    return SimpleNamespace(open_settings=lambda: None, shutdown=Mock())
 
 
 def test_tray_exit_routes_through_hud_shutdown(monkeypatch):

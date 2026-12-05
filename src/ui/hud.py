@@ -20,35 +20,6 @@ from src.ui.layout import DEFAULT_LAYOUT, create_widgets, load_layout, save_layo
 logger = logging.getLogger(__name__)
 
 
-class SensorWorker(QThread):
-    """Samples metrics off the GUI thread so slow probes never block painting."""
-
-    ready = pyqtSignal(dict)
-
-    def __init__(self, interval_ms: int) -> None:
-        super().__init__()
-        self.interval_ms = max(int(interval_ms), 50)
-        self._stop = threading.Event()
-
-    def run(self) -> None:
-        # ZFordDev: a stop requested before startup must not begin sensor discovery.
-        if self._stop.is_set():
-            return
-        from src.core.sensors import SensorReader  # imported in the worker thread; owns its COM objects
-
-        reader = SensorReader()
-        while not self._stop.is_set():
-            data = reader.get_all(stop=self._stop)
-            if self._stop.is_set():
-                break
-            self.ready.emit(data)
-            if self._stop.wait(self.interval_ms / 1000):
-                break
-
-    def stop(self) -> None:
-        self._stop.set()
-
-
 class UpdateChecker(QThread):
     """Polls the latest release tag off the GUI thread when updates are opted in."""
 
@@ -79,11 +50,11 @@ class GlassHUD(QWidget):
         super().__init__()
         self.settings = load_settings()
         self.theme = build_theme(self.settings["theme"], self.settings.get("custom_theme", {}))
-        self.layout_data = load_layout(self.settings["layout"])
-        self.widgets = create_widgets(self.layout_data)
+        layout = load_layout(self.settings["layout"])
+        self.widgets = create_widgets(layout)
         self.drag_pos = None
         self.settings_window = None
-        # ZFordDev: retain workers and a visible application until shutdown has actually joined both threads.
+        # ZFordDev: keep the HUD visible until the update checker has stopped.
         self._shutting_down = False
         self._shutdown_notice = None
         self._save_notice = None
@@ -96,16 +67,15 @@ class GlassHUD(QWidget):
             flags |= bottom_hint
         self.setWindowFlags(flags)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.resize(int(self.layout_data.get("width", 280)), int(self.layout_data.get("height", 290)))
+        # ZFordDev: even a tiny saved layout needs room for the placeholder.
+        self.setMinimumSize(200, 56)
+        self.resize(int(layout["width"]), int(layout["height"]))
         self.setWindowOpacity(self.settings["opacity"])
         for widget in self.widgets:
             widget.set_theme(self.theme)
         position = self.settings["window"]
         if position["x"] is not None and position["y"] is not None:
             self.move(position["x"], position["y"])
-        self.sensor_worker = SensorWorker(self.settings["refresh_interval_ms"])
-        self.sensor_worker.ready.connect(self.apply_stats)  # queued across threads
-        self.sensor_worker.start(QThread.Priority.LowPriority)
         self.tray = None
         self.update_available = False
         self.update_worker = None
@@ -209,11 +179,6 @@ class GlassHUD(QWidget):
         if self.editor.active:
             self._place_edit_bar()
 
-    def apply_stats(self, data: dict) -> None:
-        for widget in self.widgets:
-            widget.update(data)
-        self.update()
-
     def apply_settings(self, settings: dict) -> None:
         saved = self._save_settings(settings)
         if saved is None:
@@ -221,7 +186,6 @@ class GlassHUD(QWidget):
         self.settings = saved
         self.theme = build_theme(self.settings["theme"], self.settings.get("custom_theme", {}))
         self.setWindowOpacity(self.settings["opacity"])
-        self.sensor_worker.interval_ms = self.settings["refresh_interval_ms"]
         for widget in self.widgets:
             widget.set_theme(self.theme)
         if self.settings.get("check_updates", False):
@@ -281,7 +245,7 @@ class GlassHUD(QWidget):
         if self.settings_window is None:
             # Retain it in Python without assigning a native parent. Parented
             # widgets are presented as tool panels on several desktops.
-            self.settings_window = SettingsWindow(self.settings, self)
+            self.settings_window = SettingsWindow(self.settings)
             self.settings_window.settings_changed.connect(self.apply_settings)
         self.settings_window.show()
         self.settings_window.raise_()
@@ -303,23 +267,16 @@ class GlassHUD(QWidget):
         painter.setPen(QPen(color(self.theme, "border", "#2DFFFFFF"), 1))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRoundedRect(rect, radius, radius)
-        title = self.settings.get("title", "Nimbus")
-        painter.setFont(QFont(self.theme.get("font", "Sans Serif"), 8))
-        painter.setPen(color(self.theme, "header", "#80F0F0F0"))
-        title_width = painter.fontMetrics().horizontalAdvance(title)
-        painter.drawText((self.width() - title_width) // 2, 13, title)
+        # ZFordDev: the forecast for this build is one line of text.
+        painter.setFont(QFont(self.theme.get("font", "Sans Serif"), 10))
+        painter.setPen(color(self.theme, "text", "#F0F0F0"))
+        painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, "coming soon please wait")
         if self.update_available:
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(color(self.theme, "warning", "#FFC850"))
-            painter.drawEllipse(self.width() // 2 + title_width // 2 + 4, 8, 4, 4)
+            painter.drawEllipse(self.width() - 16, 12, 4, 4)
         for widget in self.widgets:
             widget.draw(painter)
-        label = nimbus_version()
-        painter.setFont(QFont(self.theme.get("font", "Sans Serif"), 7))
-        painter.setPen(color(self.theme, "footer", "#66F0F0F0"))
-        painter.drawText(
-            int((self.width() - painter.fontMetrics().horizontalAdvance(label)) / 2), self.height() - 5, label
-        )
         if self.editor.active:
             self._paint_editor_overlay(painter)
 
@@ -414,27 +371,24 @@ class GlassHUD(QWidget):
         super().closeEvent(event)
 
     def shutdown(self) -> None:
-        # ZFordDev: signal both workers before attempting either join, and keep the GUI responsive while waiting.
+        # ZFordDev: ask the updater to stop without blocking the GUI.
         if self._shutting_down:
             return
         self._shutting_down = True
         self._shutdown_started = time.monotonic()
-        self.sensor_worker.stop()
         self.stop_update_checker()
         self.show()
         self._shutdown_timer.start()
         self._finish_shutdown()
 
     def _finish_shutdown(self) -> None:
-        sensor_finished = self.sensor_worker.wait(0)
-        update_finished = self.update_worker is None or self.update_worker.wait(0)
-        if not sensor_finished or not update_finished:
-            # ZFordDev: a stuck provider must leave a visible explanation, never a hidden process or forced thread kill.
+        if self.update_worker is not None and not self.update_worker.wait(0):
+            # ZFordDev: keep a stalled update request visible while Nimbus waits to exit.
             if self._shutdown_notice is None and time.monotonic() - self._shutdown_started >= 5:
                 self._shutdown_notice = QMessageBox(
                     self,
                     windowTitle="Nimbus is waiting to exit",
-                    text="A system provider or update request has not finished.\n\n"
+                    text="An update request has not finished.\n\n"
                     "Nimbus will stay open and responsive until it finishes. "
                     "If it does not recover, use your operating system's process manager to close Nimbus.",
                 )

@@ -21,15 +21,6 @@ WIDGET_HEIGHT = 38
 RESIZE_HANDLE = 24
 WINDOW_GRAB = 24
 
-FRIENDLY: dict[str, str] = {
-    "cpu": "CPU",
-    "ram": "RAM",
-    "disk": "Disk",
-    "gpu_temp": "GPU temp",
-    "gpu_usage": "GPU",
-    "network": "Network",
-}
-
 
 class LayoutEditor:
     """Hit-testing and gesture state for editing the live HUD widgets.
@@ -151,8 +142,6 @@ class LayoutEditor:
             "width": WIDGET_WIDTH,
             "height": WIDGET_HEIGHT,
         }
-        if widget_type == "disk":
-            options["disk"] = None
         widget = WIDGET_TYPES[widget_type](**options)
         widget.set_theme(self.hud.theme)
         self.hud.widgets.append(widget)
@@ -163,37 +152,21 @@ class LayoutEditor:
             del self.hud.widgets[index]
             self.hud.update()
 
-    def set_disk(self, index: int, name: str | None) -> None:
-        if 0 <= index < len(self.hud.widgets):
-            self.hud.widgets[index].options["disk"] = name
-            self.hud.update()
-
-    def _disk_options(self) -> list[str]:
-        for widget in self.hud.widgets:
-            disks = widget.data.get("disks", {})
-            if disks:
-                return sorted(disks)
-        return []
-
     def context_menu(self, pos: QPoint) -> QMenu:
         menu = QMenu(self.hud)
         index, _ = self.hit(pos)
         if index >= 0:
             widget = self.hud.widgets[index]
-            label = FRIENDLY.get(widget.widget_type, widget.widget_type)
+            label = widget.widget_type.replace("_", " ").title()
             remove = menu.addAction(f"Remove {label}")
             remove.triggered.connect(lambda _, i=index: self.remove(i))
-            if widget.widget_type == "disk":
-                disk_menu = menu.addMenu("Disk")
-                disks = self._disk_options() or ["Default"]
-                for name in disks:
-                    action = disk_menu.addAction(name)
-                    action.triggered.connect(lambda _, n=name: self.set_disk(index, None if n == "Default" else n))
             menu.addSeparator()
-        add = menu.addMenu("Add widget")
-        for widget_type, label in FRIENDLY.items():
-            action = add.addAction(label)
-            action.triggered.connect(lambda _, t=widget_type: self.add(t, pos))
+        # ZFordDev: build the menu from the same widget types the layout loader accepts.
+        if WIDGET_TYPES:
+            add = menu.addMenu("Add widget")
+            for widget_type in WIDGET_TYPES:
+                action = add.addAction(widget_type.replace("_", " ").title())
+                action.triggered.connect(lambda _, t=widget_type: self.add(t, pos))
         reset = menu.addAction("Reset to defaults")
         reset.triggered.connect(self.hud.reset_layout)
         menu.addSeparator()

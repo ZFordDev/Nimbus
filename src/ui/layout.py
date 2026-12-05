@@ -14,18 +14,12 @@ GEOMETRY_FIELDS = ("x", "y", "width", "height")
 # ZFordDev: allow an 8K-wide HUD while keeping geometry well below Qt's overflow and huge-window limits.
 MAX_GEOMETRY = 8192
 
+# ZFordDev: start with a compact frame and room for weather widgets later.
 DEFAULT_LAYOUT: dict[str, Any] = {
     "schema_version": 1,
     "width": 280,
-    "height": 290,
-    "widgets": [
-        {"type": "cpu", "x": 22, "y": 30, "width": 236, "height": 38},
-        {"type": "ram", "x": 22, "y": 72, "width": 236, "height": 38},
-        {"type": "disk", "x": 22, "y": 114, "width": 236, "height": 38},
-        {"type": "gpu_usage", "x": 22, "y": 156, "width": 236, "height": 38},
-        {"type": "gpu_temp", "x": 22, "y": 198, "width": 236, "height": 38},
-        {"type": "network", "x": 22, "y": 244, "width": 236, "height": 28},
-    ],
+    "height": 96,
+    "widgets": [],
 }
 
 
@@ -51,8 +45,7 @@ def _valid_widget(definition: object) -> bool:
             value = definition[field]
             if not _is_number(value) or (field in ("width", "height") and value <= 0):
                 return False
-    disk = definition.get("disk")
-    return disk is None or isinstance(disk, str)
+    return True
 
 
 def load_layout(name: str = "default", path: Path | None = None) -> dict[str, Any]:

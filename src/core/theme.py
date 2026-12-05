@@ -19,12 +19,7 @@ THEME_COLOR_KEYS = (
     "overlay_bottom",
     "border",
     "text",
-    "track",
-    "good",
     "warning",
-    "critical",
-    "header",
-    "footer",
 )
 
 

@@ -3,7 +3,7 @@
 import os
 import threading
 from copy import deepcopy
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import pytest
 
@@ -13,9 +13,9 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
-from src.core.sensors import SensorReader
 from src.core.settings_storage import DEFAULT_SETTINGS
 from src.ui import hud as hud_module
+from src.ui.layout import DEFAULT_LAYOUT
 from src.ui.tray import TrayManager
 
 # ZFordDev: keep Qt alive and use real worker signals, mocking only thread startup and join completion.
@@ -25,21 +25,17 @@ app = QApplication.instance() or QApplication([])
 @pytest.fixture
 def hud(monkeypatch):
     checker_type = hud_module.UpdateChecker
-    for cls in (hud_module.SensorWorker, checker_type):
-        monkeypatch.setattr(cls, "start", lambda *args: None)
-    sensor = hud_module.SensorWorker(1000)
-    sensor.wait = Mock(return_value=False)
+    monkeypatch.setattr(checker_type, "start", lambda *args: None)
 
     def checker():
         worker = checker_type()
         worker.wait = Mock(return_value=False)
         return worker
 
-    monkeypatch.setattr(hud_module, "SensorWorker", lambda *args: sensor)
     monkeypatch.setattr(hud_module, "UpdateChecker", Mock(side_effect=checker))
     monkeypatch.setattr(hud_module, "load_settings", lambda: deepcopy(DEFAULT_SETTINGS))
     monkeypatch.setattr(hud_module, "save_settings", deepcopy)
-    monkeypatch.setattr(hud_module, "load_layout", lambda *args: {"widgets": []})
+    monkeypatch.setattr(hud_module, "load_layout", lambda *args: DEFAULT_LAYOUT)
     monkeypatch.setattr(hud_module, "save_layout", Mock())
     monkeypatch.setattr(app, "quit", Mock())
     window = hud_module.GlassHUD()
@@ -53,56 +49,29 @@ def hud(monkeypatch):
     app.processEvents()
 
 
-@pytest.mark.parametrize("cancel_in", ["_gpu", "_temperatures"])
-def test_cancellation_skips_remaining_probes(cancel_in):
-    # ZFordDev: cancellation inside either expensive probe must skip the remaining probes.
-    stop = threading.Event()
-    probes = {
-        "_gpu": Mock(return_value={"usage": None, "temperature": None}),
-        "_temperatures": Mock(return_value={"cpu": None, "gpu": None}),
-        "_disks": Mock(),
-    }
-    probes[cancel_in].side_effect = lambda: stop.set() or probes[cancel_in].return_value
-    reader = SensorReader()
-    with patch.multiple(reader, **probes):
-        assert reader.get_all(stop)["disks"] == {}
-    probes["_disks"].assert_not_called()
-    if cancel_in == "_gpu":
-        probes["_temperatures"].assert_not_called()
-
-
-def test_stopped_workers_do_not_start_operations(monkeypatch):
-    # ZFordDev: a pre-start stop must skip sensor discovery and update requests.
-    reader, latest = Mock(), Mock()
-    monkeypatch.setattr("src.core.sensors.SensorReader", reader)
+def test_stopped_checker_skips_update_request(monkeypatch):
+    # ZFordDev: pre-start cancellation should skip the network request.
+    latest = Mock()
     monkeypatch.setattr(hud_module, "latest_version", latest)
-    for worker in (hud_module.SensorWorker(1000), hud_module.UpdateChecker()):
-        worker.stop()
-        worker.run()
-    reader.assert_not_called()
+    worker = hud_module.UpdateChecker()
+    worker.stop()
+    worker.run()
     latest.assert_not_called()
 
 
-@pytest.mark.parametrize("kind", ["sensor", "update"])
-def test_cancelled_inflight_workers_suppress_results(monkeypatch, kind):
-    # ZFordDev: exercise real QThreads with an operation held until cancellation has been requested.
+def test_cancelled_inflight_update_check_suppresses_results(monkeypatch):
+    # ZFordDev: hold an update request in a real QThread until cancellation.
     entered, release = threading.Event(), threading.Event()
 
-    def operation(*args, **kwargs):
+    def operation():
         entered.set()
         release.wait(3)
-        return "999.0.0" if kind == "update" else {}
+        return "999.0.0"
 
-    if kind == "update":
-        monkeypatch.setattr(hud_module, "latest_version", operation)
-        worker = hud_module.UpdateChecker()
-        signal = worker.checked
-    else:
-        monkeypatch.setattr("src.core.sensors.SensorReader", lambda: Mock(get_all=operation))
-        worker = hud_module.SensorWorker(1000)
-        signal = worker.ready
+    monkeypatch.setattr(hud_module, "latest_version", operation)
+    worker = hud_module.UpdateChecker()
     received = []
-    signal.connect(received.append)
+    worker.checked.connect(received.append)
     worker.start()
     try:
         assert entered.wait(2)
@@ -160,16 +129,16 @@ def test_queued_update_results(hud, state):
 
 
 @pytest.mark.parametrize("exit_path", ["hud", "tray"])
-def test_shutdown_waits_visibly_for_both_workers(hud, exit_path):
-    # ZFordDev: both exit paths signal both workers first and only hide or quit after successful joins.
+def test_shutdown_waits_visibly_for_update_checker(hud, exit_path):
+    # ZFordDev: either exit path cancels the request and keeps the HUD visible until the worker joins.
     hud.apply_settings({**hud.settings, "check_updates": True})
-    sensor, update = hud.sensor_worker, hud.update_worker
+    update = hud.update_worker
 
-    def join_sensor(timeout):
-        assert timeout == 0 and sensor._stop.is_set() and update._stop.is_set()
-        return sensor.wait.return_value
+    def join_update(timeout):
+        assert timeout == 0 and update._stop.is_set()
+        return update.wait.return_value
 
-    sensor.wait.side_effect = join_sensor
+    update.wait.side_effect = join_update
     hud.tray = TrayManager(app, hud)
     (hud.shutdown if exit_path == "hud" else hud.tray.exit_app)()
     update.wait.assert_called_with(0)
@@ -181,9 +150,6 @@ def test_shutdown_waits_visibly_for_both_workers(hud, exit_path):
     hud._shutdown_started -= 6
     hud._finish_shutdown()
     assert hud._shutdown_notice.isVisible() and hud.update_worker is update
-    sensor.wait.return_value = True
-    hud._finish_shutdown()
-    app.quit.assert_not_called()
     update.wait.return_value = True
     update.finished.emit()
     hud._finish_shutdown()

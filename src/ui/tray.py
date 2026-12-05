@@ -25,7 +25,6 @@ class TrayManager:
         menu = QMenu()
         menu.addAction("Show Nimbus", self.show_hud)
         menu.addAction("Settings", hud.open_settings)
-        menu.addAction("Edit Layout", hud.enter_edit_mode)
 
         self.get_update_action = QAction("Get update", menu)
         self.get_update_action.triggered.connect(self.open_releases)
@@ -48,7 +47,8 @@ class TrayManager:
     def startup_path() -> Path:
         if platform.system() == "Windows":
             return (
-                Path(os.environ.get("APPDATA", Path.home())) / "Microsoft/Windows/Start Menu/Programs/Startup/Nimbus.cmd"
+                Path(os.environ.get("APPDATA", Path.home()))
+                / "Microsoft/Windows/Start Menu/Programs/Startup/Nimbus.cmd"
             )
 
         if platform.system() == "Darwin":
@@ -141,6 +141,5 @@ class TrayManager:
             self.show_hud()
 
     def exit_app(self) -> None:
-        # Keep the tray available until the shared shutdown path has
-        # joined both workers.
+        # ZFordDev: keep the tray available while shutdown waits for the update checker.
         self.hud.shutdown()

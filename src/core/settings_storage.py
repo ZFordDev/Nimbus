@@ -14,11 +14,9 @@ from src.core.theme import THEME_COLOR_KEYS
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "schema_version": 1,
-    "refresh_interval_ms": 1000,
     "opacity": 1.0,
     "theme": "default",
     "layout": "default",
-    "title": "Nimbus",
     "check_updates": False,
     "custom_theme": {},
     "window": {"x": None, "y": None},
@@ -33,16 +31,14 @@ def config_dir() -> Path:
 
 
 def _validated(data: object) -> dict[str, Any]:
+    # ZFordDev: read the frame preferences from older settings and skip retired fields.
     result = deepcopy(DEFAULT_SETTINGS)
     if not isinstance(data, dict):
         return result
-    interval = data.get("refresh_interval_ms")
-    if isinstance(interval, int) and 250 <= interval <= 60_000:
-        result["refresh_interval_ms"] = interval
     opacity = data.get("opacity")
     if isinstance(opacity, (int, float)) and 0.2 <= opacity <= 1:
         result["opacity"] = float(opacity)
-    for key in ("theme", "layout", "title"):
+    for key in ("theme", "layout"):
         if isinstance(data.get(key), str) and data[key]:
             result[key] = data[key]
     if isinstance(data.get("check_updates"), bool):
