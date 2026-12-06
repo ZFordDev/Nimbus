@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.core.theme import THEME_COLOR_KEYS, load_theme, load_themes
+from src.providers import DEFAULT_PROVIDER_ID, PROVIDERS, ProviderStatus
 
 _COLOR_LABELS = {
     "background": "Background",
@@ -31,6 +32,14 @@ _COLOR_LABELS = {
     "border": "Border",
     "text": "Text",
     "warning": "Warning accent",
+}
+
+# ZFordDev: keep the labels readable and save the provider IDs separately.
+_PROVIDER_STATUS_LABELS = {
+    ProviderStatus.PLANNED: "Planned",
+    ProviderStatus.COMING_SOON: "Coming soon",
+    ProviderStatus.UNDER_CONSIDERATION: "Under consideration",
+    ProviderStatus.AVAILABLE: "Available",
 }
 
 
@@ -47,7 +56,7 @@ class SettingsWindow(QWidget):
         layout = QHBoxLayout()
         self.navigation = QListWidget()
         # ZFordDev: bring the Layout page back when there are weather widgets to edit.
-        self.navigation.addItems(["General", "Appearance", "Weather Location"])
+        self.navigation.addItems(["General", "Appearance", "Weather Location", "Weather Provider"])
         self.pages = QStackedWidget()
         general = QWidget()
         form = QFormLayout(general)
@@ -83,7 +92,23 @@ class SettingsWindow(QWidget):
         weather_location = QWidget()
         location_layout = QFormLayout(weather_location)
         location_layout.addRow(QLabel("Location setup coming soon"))
-        for page in (general, appearance, weather_location):
+        weather_provider = QWidget()
+        provider_layout = QFormLayout(weather_provider)
+        self.weather_provider = QComboBox()
+        for provider in PROVIDERS:
+            metadata = provider.metadata
+            status = _PROVIDER_STATUS_LABELS[metadata.status]
+            if metadata.provider_id == DEFAULT_PROVIDER_ID:
+                status = f"Default, {status.lower()}"
+            self.weather_provider.addItem(f"{metadata.display_name} ({status})", metadata.provider_id)
+        # ZFordDev: this is a signpost until custom providers are ready.
+        self.weather_provider.addItem("Add a provider...")
+        self.weather_provider.model().item(self.weather_provider.count() - 1).setEnabled(False)
+        saved_index = self.weather_provider.findData(settings.get("weather_provider_id") or DEFAULT_PROVIDER_ID)
+        default_index = self.weather_provider.findData(DEFAULT_PROVIDER_ID)
+        self.weather_provider.setCurrentIndex(saved_index if saved_index >= 0 else default_index)
+        provider_layout.addRow("Weather provider", self.weather_provider)
+        for page in (general, appearance, weather_location, weather_provider):
             self.pages.addWidget(page)
         layout.addWidget(self.navigation)
         layout.addWidget(self.pages)
@@ -93,6 +118,7 @@ class SettingsWindow(QWidget):
         self.opacity.valueChanged.connect(self._emit)
         self.theme.currentTextChanged.connect(self._on_theme_changed)
         self.update_notify.toggled.connect(self._emit)
+        self.weather_provider.currentIndexChanged.connect(self._emit)
 
     @staticmethod
     def _swatch_style(value: QColor) -> str:
@@ -172,5 +198,6 @@ class SettingsWindow(QWidget):
         self.settings["opacity"] = self.opacity.value() / 100
         self.settings["theme"] = self.theme.currentText()
         self.settings["check_updates"] = self.update_notify.isChecked()
+        self.settings["weather_provider_id"] = self.weather_provider.currentData()
         self.settings["custom_theme"] = dict(self.overrides)
         self.settings_changed.emit(deepcopy(self.settings))
