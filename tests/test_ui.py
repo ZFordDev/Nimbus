@@ -7,7 +7,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtCore import QPoint, QRect, Qt
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QLabel
 
 from src.core.settings_storage import DEFAULT_SETTINGS
 from src.ui.layout import DEFAULT_LAYOUT
@@ -23,13 +23,20 @@ def test_settings_is_an_independent_window():
     app.processEvents()
 
 
-def test_placeholder_settings_offer_general_and_appearance():
-    # ZFordDev: keep appearance controls available while the layout page is tucked away.
+def test_settings_navigation_opens_weather_location():
+    # ZFordDev: check that the new tab opens its own page and Appearance still works.
     app = QApplication.instance() or QApplication([])
     window = SettingsWindow(DEFAULT_SETTINGS)
     emitted = []
     window.settings_changed.connect(emitted.append)
-    assert [window.navigation.item(i).text() for i in range(window.navigation.count())] == ["General", "Appearance"]
+    assert [window.navigation.item(i).text() for i in range(window.navigation.count())] == [
+        "General",
+        "Appearance",
+        "Weather Location",
+    ]
+    window.navigation.setCurrentRow(2)
+    assert window.pages.currentWidget().findChild(QLabel).text() == "Location setup coming soon"
+    window.navigation.setCurrentRow(1)
     window.opacity.setValue(65)
     assert emitted[-1]["opacity"] == 0.65
     window.close()

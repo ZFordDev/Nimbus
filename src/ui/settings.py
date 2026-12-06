@@ -47,7 +47,7 @@ class SettingsWindow(QWidget):
         layout = QHBoxLayout()
         self.navigation = QListWidget()
         # ZFordDev: bring the Layout page back when there are weather widgets to edit.
-        self.navigation.addItems(["General", "Appearance"])
+        self.navigation.addItems(["General", "Appearance", "Weather Location"])
         self.pages = QStackedWidget()
         general = QWidget()
         form = QFormLayout(general)
@@ -79,7 +79,11 @@ class SettingsWindow(QWidget):
         appearance_layout = QVBoxLayout(appearance)
         appearance_layout.addLayout(outer_form)
         appearance_layout.addWidget(colors_scroll, 1)
-        for page in (general, appearance):
+        # ZFordDev: give location setup a home while the weather is still on its way.
+        weather_location = QWidget()
+        location_layout = QFormLayout(weather_location)
+        location_layout.addRow(QLabel("Location setup coming soon"))
+        for page in (general, appearance, weather_location):
             self.pages.addWidget(page)
         layout.addWidget(self.navigation)
         layout.addWidget(self.pages)
