@@ -11,12 +11,14 @@ from PyQt6.QtCore import QStandardPaths
 from PyQt6.QtGui import QColor
 
 from src.core.theme import THEME_COLOR_KEYS
+from src.providers import DEFAULT_PROVIDER_ID, PROVIDERS
 
 DEFAULT_SETTINGS: dict[str, Any] = {
     "schema_version": 1,
     "opacity": 1.0,
     "theme": "default",
     "layout": "default",
+    "weather_provider_id": DEFAULT_PROVIDER_ID,
     "check_updates": False,
     "custom_theme": {},
     "window": {"x": None, "y": None},
@@ -41,6 +43,10 @@ def _validated(data: object) -> dict[str, Any]:
     for key in ("theme", "layout"):
         if isinstance(data.get(key), str) and data[key]:
             result[key] = data[key]
+    # ZFordDev: fall back to Nimbus Core if a saved provider is missing from the registry.
+    provider_id = data.get("weather_provider_id")
+    if any(provider.metadata.provider_id == provider_id for provider in PROVIDERS):
+        result["weather_provider_id"] = provider_id
     if isinstance(data.get("check_updates"), bool):
         result["check_updates"] = data["check_updates"]
     custom = data.get("custom_theme")
