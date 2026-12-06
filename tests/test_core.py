@@ -5,6 +5,7 @@ import pytest
 
 from src.core.settings_storage import DEFAULT_SETTINGS, load_settings, save_settings
 from src.core.theme import build_theme, load_theme
+from src.providers import DEFAULT_PROVIDER_ID
 from src.ui.layout import DEFAULT_LAYOUT, MAX_GEOMETRY, create_widgets, load_layout, save_layout
 from src.ui.widgets import WIDGET_TYPES, BaseWidget
 
@@ -53,6 +54,13 @@ def test_check_updates_defaults_off(tmp_path):
     target = tmp_path / "settings.json"
     target.write_text("{}", encoding="utf-8")
     assert load_settings(target)["check_updates"] is False
+
+
+def test_unknown_weather_provider_falls_back_to_default(tmp_path):
+    # ZFordDev: a provider that is no longer registered should leave a usable selection.
+    target = tmp_path / "settings.json"
+    target.write_text('{"weather_provider_id": "missing"}', encoding="utf-8")
+    assert load_settings(target)["weather_provider_id"] == DEFAULT_PROVIDER_ID
 
 
 def test_check_updates_requires_boolean(tmp_path):

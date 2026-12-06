@@ -33,6 +33,7 @@ def test_settings_navigation_opens_weather_location():
         "General",
         "Appearance",
         "Weather Location",
+        "Weather Provider",
     ]
     window.navigation.setCurrentRow(2)
     assert window.pages.currentWidget().findChild(QLabel).text() == "Location setup coming soon"
@@ -40,6 +41,40 @@ def test_settings_navigation_opens_weather_location():
     window.opacity.setValue(65)
     assert emitted[-1]["opacity"] == 0.65
     window.close()
+    app.processEvents()
+
+
+def test_weather_provider_selection_saves_and_reloads(monkeypatch, tmp_path):
+    from src.core import settings_storage
+    from src.ui import layout
+    from src.ui.hud import GlassHUD
+
+    # ZFordDev: use the same save path as the app and reload from disk.
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr(settings_storage, "config_dir", lambda: tmp_path)
+    monkeypatch.setattr(layout, "config_dir", lambda: tmp_path)
+    hud = GlassHUD()
+    hud.open_settings()
+    window = hud.settings_window
+    window.navigation.setCurrentRow(3)
+    selector = window.weather_provider
+    assert window.pages.currentWidget() is selector.parentWidget()
+    assert selector.currentData() == "nimbus_core"
+    assert [selector.itemText(index) for index in range(selector.count())] == [
+        "Nimbus Core (Default, planned)",
+        "Open-Meteo (Coming soon)",
+        "Bureau of Meteorology (Under consideration)",
+        "Add a provider...",
+    ]
+    assert not selector.model().item(selector.count() - 1).isEnabled()
+    selector.setCurrentIndex(selector.findData("open_meteo"))
+    saved = settings_storage.load_settings()
+    assert saved["weather_provider_id"] == "open_meteo"
+    restored = SettingsWindow(saved)
+    assert restored.weather_provider.currentData() == "open_meteo"
+    restored.close()
+    window.close()
+    hud.close()
     app.processEvents()
 
 
