@@ -10,6 +10,8 @@ from PyQt6.QtCore import QPoint, QRect, Qt
 from PyQt6.QtWidgets import QApplication, QLabel
 
 from src.core.settings_storage import DEFAULT_SETTINGS
+from src.providers import ProviderMetadata, ProviderStatus, WeatherAttribution
+from src.ui.footer import content_rect, footer_text
 from src.ui.layout import DEFAULT_LAYOUT
 from src.ui.settings import SettingsWindow
 
@@ -222,8 +224,15 @@ def _make_hud(monkeypatch, settings=None):
     return hud_module.GlassHUD(), saved_layouts
 
 
-def test_fresh_hud_paints_only_placeholder(monkeypatch):
-    # ZFordDev: keep the exact message and catch any leftover title, footer or metric text.
+def _drawn_texts(monkeypatch, hud):
+    painter = Mock()
+    monkeypatch.setattr("src.ui.hud.QPainter", Mock(return_value=painter, RenderHint=Mock()))
+    hud.paintEvent(None)
+    return [call.args[2] for call in painter.drawText.call_args_list]
+
+
+def test_fresh_hud_paints_placeholder_and_provider_footer(monkeypatch):
+    # ZFordDev: the placeholder stays exact and the provider footer is the only extra line.
     app = QApplication.instance() or QApplication([])
     hud, _ = _make_hud(monkeypatch)
     painter = Mock()
@@ -231,10 +240,49 @@ def test_fresh_hud_paints_only_placeholder(monkeypatch):
     hud.paintEvent(None)
     assert hud.widgets == []
     assert hud.size().height() == DEFAULT_LAYOUT["height"]
-    painter.drawText.assert_called_once_with(
-        hud.rect().adjusted(1, 1, -1, -1), Qt.AlignmentFlag.AlignCenter, "coming soon please wait"
-    )
+    placeholder, footer = painter.drawText.call_args_list
+    rect = hud.rect().adjusted(1, 1, -1, -1)
+    assert placeholder.args == (content_rect(rect), Qt.AlignmentFlag.AlignCenter, "coming soon please wait")
+    assert footer.args[2] == "Nimbus Core · Planned"
     app.processEvents()
+
+
+@pytest.mark.parametrize(
+    ("provider_id", "expected"),
+    [
+        ("nimbus_core", "Nimbus Core · Planned"),
+        ("open_meteo", "Open-Meteo · Coming soon"),
+        ("bom", "BOM · Under consideration"),
+    ],
+)
+def test_footer_shows_selected_provider_status(monkeypatch, provider_id, expected):
+    app = QApplication.instance() or QApplication([])
+    hud, _ = _make_hud(monkeypatch, {**DEFAULT_SETTINGS, "weather_provider_id": provider_id})
+    assert _drawn_texts(monkeypatch, hud)[-1] == expected
+    app.processEvents()
+
+
+def test_footer_updates_when_provider_changes(monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    hud, _ = _make_hud(monkeypatch)
+    hud.apply_settings({**DEFAULT_SETTINGS, "weather_provider_id": "open_meteo"})
+    assert _drawn_texts(monkeypatch, hud)[-1] == "Open-Meteo · Coming soon"
+    app.processEvents()
+
+
+def test_footer_keeps_weather_data_credit_when_provider_changes(monkeypatch):
+    # ZFordDev: cached forecasts keep the provider that produced them, not whoever is selected now.
+    app = QApplication.instance() or QApplication([])
+    hud, _ = _make_hud(monkeypatch)
+    hud.set_weather_attribution(WeatherAttribution(provider_id="open_meteo", text="Weather data by Open-Meteo"))
+    hud.apply_settings({**DEFAULT_SETTINGS, "weather_provider_id": "bom"})
+    assert _drawn_texts(monkeypatch, hud)[-1] == "Weather data by Open-Meteo"
+    app.processEvents()
+
+
+def test_footer_marks_available_provider_unavailable_without_data():
+    provider = ProviderMetadata(provider_id="test", display_name="Test", status=ProviderStatus.AVAILABLE)
+    assert footer_text(provider, None) == "Test · Unavailable"
 
 
 def test_hud_shutdown_saves_layout(monkeypatch):

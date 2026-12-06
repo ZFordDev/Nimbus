@@ -69,6 +69,24 @@ def test_check_updates_requires_boolean(tmp_path):
     assert load_settings(target)["check_updates"] is False
 
 
+def test_weather_attribution_snapshots_provider_credit():
+    from src.providers import ProviderMetadata, ProviderStatus, WeatherAttribution
+
+    # ZFordDev: the forecast keeps this text, even if the provider list changes later.
+    metadata = ProviderMetadata(
+        provider_id="example",
+        display_name="Example Weather",
+        status=ProviderStatus.AVAILABLE,
+        attribution_text="Data by Example Weather",
+    )
+    attribution = WeatherAttribution.from_metadata(metadata)
+    assert attribution == WeatherAttribution(
+        provider_id="example",
+        text="Data by Example Weather",
+        source_url=None,
+    )
+
+
 def test_check_updates_round_trips(tmp_path):
     target = tmp_path / "settings.json"
     save_settings({**DEFAULT_SETTINGS, "check_updates": True}, target)
