@@ -6,9 +6,18 @@
 
 ### Added
 
+- A Weather Location tab in Settings with a setup placeholder.
+- A shared weather provider interface and offline stubs for Nimbus Core, Open-Meteo and the Bureau of Meteorology. Nimbus Core is the planned default.
+
 ### Changed
 
+- Rebranded the app as Nimbus with a new icon and the `nimbus` command.
+- Replaced Glint's system monitoring HUD with a compact `coming soon please wait` placeholder. The tray, themes and saved window position carry over.
+- Updated the project docs for Nimbus and added contribution guidelines for weather providers.
+
 ### Fixed
+
+- Corrected the package metadata lookup used for version and update checks in installed builds.
 
 ---
 
