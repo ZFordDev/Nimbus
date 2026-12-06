@@ -23,7 +23,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.core.theme import THEME_COLOR_KEYS, load_theme, load_themes
-from src.providers import DEFAULT_PROVIDER_ID, PROVIDERS, ProviderStatus
+from src.providers import DEFAULT_PROVIDER_ID, PROVIDERS, status_label
 
 _COLOR_LABELS = {
     "background": "Background",
@@ -32,14 +32,6 @@ _COLOR_LABELS = {
     "border": "Border",
     "text": "Text",
     "warning": "Warning accent",
-}
-
-# ZFordDev: keep the labels readable and save the provider IDs separately.
-_PROVIDER_STATUS_LABELS = {
-    ProviderStatus.PLANNED: "Planned",
-    ProviderStatus.COMING_SOON: "Coming soon",
-    ProviderStatus.UNDER_CONSIDERATION: "Under consideration",
-    ProviderStatus.AVAILABLE: "Available",
 }
 
 
@@ -96,7 +88,7 @@ class SettingsWindow(QWidget):
         self.weather_provider = QComboBox()
         for provider in PROVIDERS:
             metadata = provider.metadata
-            status = _PROVIDER_STATUS_LABELS[metadata.status]
+            status = status_label(metadata.status)
             if metadata.provider_id == DEFAULT_PROVIDER_ID:
                 status = f"Default, {status.lower()}"
             self.weather_provider.addItem(f"{metadata.display_name} ({status})", metadata.provider_id)

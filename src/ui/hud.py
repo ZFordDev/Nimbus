@@ -14,7 +14,9 @@ from src.core.settings_storage import load_settings, save_settings
 from src.core.theme import build_theme, color
 from src.core.update import is_newer, latest_version
 from src.core.version import nimbus_version
+from src.providers import WeatherAttribution, get_provider_metadata
 from src.ui.editor import EDGE, WINDOW_GRAB, EditBar, LayoutEditor
+from src.ui.footer import FOOTER_HEIGHT, content_rect, footer_text, paint_footer
 from src.ui.layout import DEFAULT_LAYOUT, create_widgets, load_layout, save_layout
 
 logger = logging.getLogger(__name__)
@@ -78,6 +80,7 @@ class GlassHUD(QWidget):
             self.move(position["x"], position["y"])
         self.tray = None
         self.update_available = False
+        self.weather_attribution: WeatherAttribution | None = None
         self.update_worker = None
         if self.settings.get("check_updates", False):
             self.start_update_checker()
@@ -179,6 +182,11 @@ class GlassHUD(QWidget):
         if self.editor.active:
             self._place_edit_bar()
 
+    def set_weather_attribution(self, attribution: WeatherAttribution | None) -> None:
+        # ZFordDev: the forecast owns its credit, a later provider switch won't rewrite the footer.
+        self.weather_attribution = attribution
+        self.update()
+
     def apply_settings(self, settings: dict) -> None:
         saved = self._save_settings(settings)
         if saved is None:
@@ -267,16 +275,24 @@ class GlassHUD(QWidget):
         painter.setPen(QPen(color(self.theme, "border", "#2DFFFFFF"), 1))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRoundedRect(rect, radius, radius)
-        # ZFordDev: the forecast for this build is one line of text.
+        # ZFordDev: the forecast for this build is one line of text above the permanent footer.
         painter.setFont(QFont(self.theme.get("font", "Sans Serif"), 10))
         painter.setPen(color(self.theme, "text", "#F0F0F0"))
-        painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, "coming soon please wait")
+        painter.drawText(content_rect(rect), Qt.AlignmentFlag.AlignCenter, "coming soon please wait")
         if self.update_available:
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(color(self.theme, "warning", "#FFC850"))
             painter.drawEllipse(self.width() - 16, 12, 4, 4)
         for widget in self.widgets:
             widget.draw(painter)
+        provider = get_provider_metadata(self.settings.get("weather_provider_id"))
+        paint_footer(
+            painter,
+            rect,
+            self.theme,
+            footer_text(provider, self.weather_attribution),
+            reserved_right=WINDOW_GRAB if self.editor.active else 0,
+        )
         if self.editor.active:
             self._paint_editor_overlay(painter)
 
@@ -303,8 +319,10 @@ class GlassHUD(QWidget):
         for step in range(3):
             x0 = corner.left() + 4 + step * 4
             painter.drawLine(int(x0), int(corner.top() + 4), int(x0), int(corner.bottom() - 5))
+        # ZFordDev: the footer leaves a smaller font behind, restore a readable size for the editing hint.
+        painter.setFont(QFont(self.theme.get("font", "Sans Serif"), 8))
         painter.setPen(color(self.theme, "border", "#2DFFFFFF"))
-        painter.drawText(EDGE, self.height() - 8, "Editing — drag widgets, right-click, Esc discards")
+        painter.drawText(EDGE, self.height() - FOOTER_HEIGHT - 4, "Editing — drag widgets, right-click, Esc discards")
 
     def mousePressEvent(self, event) -> None:
         pos = event.position().toPoint()

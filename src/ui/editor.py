@@ -8,6 +8,7 @@ from typing import Any
 from PyQt6.QtCore import QPoint, QPointF, QRectF, QSize, Qt
 from PyQt6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QMenu, QPushButton, QWidget
 
+from src.ui.footer import FOOTER_HEIGHT
 from src.ui.widgets import WIDGET_TYPES
 
 EDGE = 8
@@ -106,7 +107,7 @@ class LayoutEditor:
             index, offset = self._drag
             bounds = hud.widgets[index].bounds
             max_x = max(1, hud.width() - int(bounds.width()) - EDGE)
-            max_y = max(1, hud.height() - int(bounds.height()) - EDGE)
+            max_y = max(1, hud.height() - FOOTER_HEIGHT - int(bounds.height()) - EDGE)
             new_x = min(max(self._snap(self.snap_enabled, int(pos.x() - offset.x())), EDGE), max_x)
             new_y = min(max(self._snap(self.snap_enabled, int(pos.y() - offset.y())), EDGE), max_y)
             bounds.moveTopLeft(QPointF(new_x, new_y))
@@ -116,7 +117,7 @@ class LayoutEditor:
             new_width = self._snap(self.snap_enabled, max(MIN_WIDTH, int(start.width()) + pos.x() - origin.x()))
             new_height = self._snap(self.snap_enabled, max(MIN_HEIGHT, int(start.height()) + pos.y() - origin.y()))
             bounds.setWidth(min(new_width, max(MIN_WIDTH, hud.width() - int(bounds.x()) - EDGE)))
-            bounds.setHeight(min(new_height, max(MIN_HEIGHT, hud.height() - int(bounds.y()) - EDGE)))
+            bounds.setHeight(min(new_height, max(MIN_HEIGHT, hud.height() - FOOTER_HEIGHT - int(bounds.y()) - EDGE)))
         elif self._window_resize is not None:
             start, origin = self._window_resize
             width = self._snap(self.snap_enabled, max(120, start.width() + pos.x() - origin.x()))
@@ -135,7 +136,7 @@ class LayoutEditor:
 
     def add(self, widget_type: str, pos: QPoint) -> None:
         max_x = max(EDGE, self.hud.width() - WIDGET_WIDTH - EDGE)
-        max_y = max(EDGE, self.hud.height() - WIDGET_HEIGHT - EDGE)
+        max_y = max(EDGE, self.hud.height() - FOOTER_HEIGHT - WIDGET_HEIGHT - EDGE)
         options: dict[str, Any] = {
             "x": min(max(self._snap(self.snap_enabled, int(pos.x()) - WIDGET_WIDTH // 2), EDGE), max_x),
             "y": min(max(self._snap(self.snap_enabled, int(pos.y()) - WIDGET_HEIGHT // 2), EDGE), max_y),
