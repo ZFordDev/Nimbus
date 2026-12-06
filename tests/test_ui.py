@@ -23,8 +23,8 @@ def test_settings_is_an_independent_window():
     app.processEvents()
 
 
-def test_settings_navigation_opens_weather_location():
-    # ZFordDev: check that the new tab opens its own page and Appearance still works.
+def test_settings_navigation_opens_placeholder_pages():
+    # ZFordDev: check that the placeholders open on their own pages and Appearance still works.
     app = QApplication.instance() or QApplication([])
     window = SettingsWindow(DEFAULT_SETTINGS)
     emitted = []
@@ -34,9 +34,12 @@ def test_settings_navigation_opens_weather_location():
         "Appearance",
         "Weather Location",
         "Weather Provider",
+        "Layout",
     ]
     window.navigation.setCurrentRow(2)
     assert window.pages.currentWidget().findChild(QLabel).text() == "Location setup coming soon"
+    window.navigation.setCurrentRow(4)
+    assert window.pages.currentWidget().findChild(QLabel).text() == "Layout editing coming soon"
     window.navigation.setCurrentRow(1)
     window.opacity.setValue(65)
     assert emitted[-1]["opacity"] == 0.65

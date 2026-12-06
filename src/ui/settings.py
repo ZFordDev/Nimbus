@@ -55,8 +55,7 @@ class SettingsWindow(QWidget):
         outer_layout = QVBoxLayout(self)
         layout = QHBoxLayout()
         self.navigation = QListWidget()
-        # ZFordDev: bring the Layout page back when there are weather widgets to edit.
-        self.navigation.addItems(["General", "Appearance", "Weather Location", "Weather Provider"])
+        self.navigation.addItems(["General", "Appearance", "Weather Location", "Weather Provider", "Layout"])
         self.pages = QStackedWidget()
         general = QWidget()
         form = QFormLayout(general)
@@ -108,7 +107,11 @@ class SettingsWindow(QWidget):
         default_index = self.weather_provider.findData(DEFAULT_PROVIDER_ID)
         self.weather_provider.setCurrentIndex(saved_index if saved_index >= 0 else default_index)
         provider_layout.addRow("Weather provider", self.weather_provider)
-        for page in (general, appearance, weather_location, weather_provider):
+        # ZFordDev: save the editor for when there are weather widgets to arrange.
+        weather_layout = QWidget()
+        layout_form = QFormLayout(weather_layout)
+        layout_form.addRow(QLabel("Layout editing coming soon"))
+        for page in (general, appearance, weather_location, weather_provider, weather_layout):
             self.pages.addWidget(page)
         layout.addWidget(self.navigation)
         layout.addWidget(self.pages)
