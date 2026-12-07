@@ -6,8 +6,8 @@ import pytest
 from src.core.settings_storage import DEFAULT_SETTINGS, load_settings, save_settings
 from src.core.theme import build_theme, load_theme
 from src.providers import DEFAULT_PROVIDER_ID
-from src.ui.layout import DEFAULT_LAYOUT, MAX_GEOMETRY, create_widgets, load_layout, save_layout
-from src.ui.widgets import WIDGET_TYPES, BaseWidget
+from src.ui.hud.layout import DEFAULT_LAYOUT, MAX_GEOMETRY, create_widgets, load_layout, save_layout
+from src.ui.hud.widgets import WIDGET_TYPES, BaseWidget
 
 
 @pytest.fixture

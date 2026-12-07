@@ -8,8 +8,8 @@ from typing import Any
 from PyQt6.QtCore import QPoint, QPointF, QRectF, QSize, Qt
 from PyQt6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QMenu, QPushButton, QWidget
 
-from src.ui.footer import FOOTER_HEIGHT
-from src.ui.widgets import WIDGET_TYPES
+from .footer import FOOTER_HEIGHT
+from .widgets import WIDGET_TYPES
 
 EDGE = 8
 GRID = 8

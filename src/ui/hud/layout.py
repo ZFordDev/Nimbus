@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from src.core.settings_storage import config_dir
-from src.ui.widgets import WIDGET_TYPES, BaseWidget
+
+from .widgets import WIDGET_TYPES, BaseWidget
 
 GEOMETRY_FIELDS = ("x", "y", "width", "height")
 # ZFordDev: allow an 8K-wide HUD while keeping geometry well below Qt's overflow and huge-window limits.

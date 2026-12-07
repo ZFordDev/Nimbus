@@ -6,9 +6,9 @@ from PyQt6.QtCore import QPoint
 from PyQt6.QtWidgets import QApplication
 
 from src.core.settings_storage import DEFAULT_SETTINGS
-from src.ui.footer import FOOTER_HEIGHT
-from src.ui.layout import DEFAULT_LAYOUT
-from src.ui.widgets import WIDGET_TYPES, BaseWidget
+from src.ui.hud.footer import FOOTER_HEIGHT
+from src.ui.hud.layout import DEFAULT_LAYOUT
+from src.ui.hud.widgets import WIDGET_TYPES, BaseWidget
 
 # Keep the QApplication wrapper referenced for the whole module: pytest discards
 # the return value of helper calls, and destroying the Python wrapper tears down
@@ -17,7 +17,7 @@ app = QApplication.instance() or QApplication([])
 
 
 def _make_hud(monkeypatch, saved_layouts=None):
-    import src.ui.hud as hud_module
+    import src.ui.hud.window as hud_module
 
     # ZFordDev: use test widgets so the editor stays covered while the HUD has none.
     class EditorWidget(BaseWidget):

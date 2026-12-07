@@ -15,9 +15,10 @@ from src.core.theme import build_theme, color
 from src.core.update import is_newer, latest_version
 from src.core.version import nimbus_version
 from src.providers import WeatherAttribution, get_provider_metadata
-from src.ui.editor import EDGE, WINDOW_GRAB, EditBar, LayoutEditor
-from src.ui.footer import FOOTER_HEIGHT, content_rect, footer_text, paint_footer
-from src.ui.layout import DEFAULT_LAYOUT, create_widgets, load_layout, save_layout
+
+from .editor import EDGE, WINDOW_GRAB, EditBar, LayoutEditor
+from .footer import FOOTER_HEIGHT, content_rect, footer_text, paint_footer
+from .layout import DEFAULT_LAYOUT, create_widgets, load_layout, save_layout
 
 logger = logging.getLogger(__name__)
 
