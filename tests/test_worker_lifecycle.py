@@ -14,8 +14,8 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
 from src.core.settings_storage import DEFAULT_SETTINGS
-from src.ui import hud as hud_module
-from src.ui.layout import DEFAULT_LAYOUT
+from src.ui.hud import window as hud_module
+from src.ui.hud.layout import DEFAULT_LAYOUT
 from src.ui.tray import TrayManager
 
 # ZFordDev: keep Qt alive and use real worker signals, mocking only thread startup and join completion.

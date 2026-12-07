@@ -9,8 +9,8 @@ from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from src.core import settings_storage
-from src.ui import hud as hud_module
-from src.ui import layout
+from src.ui.hud import layout
+from src.ui.hud import window as hud_module
 
 app = QApplication.instance() or QApplication([])
 

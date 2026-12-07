@@ -11,8 +11,8 @@ from PyQt6.QtWidgets import QApplication, QLabel
 
 from src.core.settings_storage import DEFAULT_SETTINGS
 from src.providers import ProviderMetadata, ProviderStatus, WeatherAttribution
-from src.ui.footer import content_rect, footer_text
-from src.ui.layout import DEFAULT_LAYOUT
+from src.ui.hud.footer import content_rect, footer_text
+from src.ui.hud.layout import DEFAULT_LAYOUT
 from src.ui.settings import SettingsWindow
 
 
@@ -31,28 +31,42 @@ def test_settings_navigation_opens_placeholder_pages():
     window = SettingsWindow(DEFAULT_SETTINGS)
     emitted = []
     window.settings_changed.connect(emitted.append)
-    assert [window.navigation.item(i).text() for i in range(window.navigation.count())] == [
+    assert [window.navigation.tabText(i) for i in range(window.navigation.count())] == [
         "General",
         "Appearance",
         "Weather Location",
         "Weather Provider",
         "Layout",
     ]
-    window.navigation.setCurrentRow(2)
+    window.navigation.setCurrentIndex(2)
     assert window.pages.currentWidget().findChild(QLabel).text() == "Location setup coming soon"
-    window.navigation.setCurrentRow(4)
+    window.navigation.setCurrentIndex(4)
     assert window.pages.currentWidget().findChild(QLabel).text() == "Layout editing coming soon"
-    window.navigation.setCurrentRow(1)
-    window.opacity.setValue(65)
+    window.navigation.setCurrentIndex(1)
+    window.appearance_page.opacity.setValue(65)
     assert emitted[-1]["opacity"] == 0.65
+    window.close()
+    app.processEvents()
+
+
+def test_settings_uses_leaf_tabs_across_the_top():
+    from src.ui.settings.tabs import LeafTabBar
+
+    app = QApplication.instance() or QApplication([])
+    window = SettingsWindow(DEFAULT_SETTINGS)
+    window.show()
+    app.processEvents()
+    assert isinstance(window.navigation, LeafTabBar)
+    assert window.navigation.height() == LeafTabBar.TAB_HEIGHT
+    assert window.navigation.y() < window.pages.y()
+    assert window.pages.parentWidget() is window.panel
     window.close()
     app.processEvents()
 
 
 def test_weather_provider_selection_saves_and_reloads(monkeypatch, tmp_path):
     from src.core import settings_storage
-    from src.ui import layout
-    from src.ui.hud import GlassHUD
+    from src.ui.hud import GlassHUD, layout
 
     # ZFordDev: use the same save path as the app and reload from disk.
     app = QApplication.instance() or QApplication([])
@@ -61,8 +75,8 @@ def test_weather_provider_selection_saves_and_reloads(monkeypatch, tmp_path):
     hud = GlassHUD()
     hud.open_settings()
     window = hud.settings_window
-    window.navigation.setCurrentRow(3)
-    selector = window.weather_provider
+    window.navigation.setCurrentIndex(3)
+    selector = window.provider_page.selector
     assert window.pages.currentWidget() is selector.parentWidget()
     assert selector.currentData() == "nimbus_core"
     assert [selector.itemText(index) for index in range(selector.count())] == [
@@ -76,7 +90,7 @@ def test_weather_provider_selection_saves_and_reloads(monkeypatch, tmp_path):
     saved = settings_storage.load_settings()
     assert saved["weather_provider_id"] == "open_meteo"
     restored = SettingsWindow(saved)
-    assert restored.weather_provider.currentData() == "open_meteo"
+    assert restored.provider_page.selector.currentData() == "open_meteo"
     restored.close()
     window.close()
     hud.close()
@@ -88,9 +102,9 @@ def test_settings_window_emits_check_updates():
     window = SettingsWindow(DEFAULT_SETTINGS)
     emitted = []
     window.settings_changed.connect(emitted.append)
-    window.update_notify.setChecked(True)
+    window.general_page.update_notify.setChecked(True)
     assert emitted[-1]["check_updates"] is True
-    window.update_notify.setChecked(False)
+    window.general_page.update_notify.setChecked(False)
     assert emitted[-1]["check_updates"] is False
     window.close()
     app.processEvents()
@@ -101,7 +115,7 @@ def test_settings_window_custom_theme_populates_rows():
 
     app = QApplication.instance() or QApplication([])
     window = SettingsWindow({**DEFAULT_SETTINGS, "custom_theme": {"text": "#80ABCDEF"}})
-    for key, _swatch, hex_label in window._rows:
+    for key, _swatch, hex_label in window.appearance_page._rows:
         if key == "text":
             assert QColor(hex_label.text()).name(QColor.NameFormat.HexArgb) == "#80abcdef"
             break
@@ -118,8 +132,8 @@ def test_settings_window_apply_override_emits_custom_theme():
     window = SettingsWindow(DEFAULT_SETTINGS)
     emitted = []
     window.settings_changed.connect(emitted.append)
-    window.apply_override("warning", QColor("#80FFC850"))
-    assert window.overrides == {"warning": "#80ffc850"}
+    window.appearance_page.apply_override("warning", QColor("#80FFC850"))
+    assert window.appearance_page.overrides == {"warning": "#80ffc850"}
     assert emitted[-1]["custom_theme"] == {"warning": "#80ffc850"}
     window.close()
     app.processEvents()
@@ -130,10 +144,10 @@ def test_settings_window_reset_restores_theme_defaults():
     window = SettingsWindow({**DEFAULT_SETTINGS, "custom_theme": {"text": "#FF123456", "border": "#FFFF0000"}})
     emitted = []
     window.settings_changed.connect(emitted.append)
-    window._reset_override("text")
-    assert window.overrides == {"border": "#FFFF0000"}
-    window._reset_all()
-    assert window.overrides == {}
+    window.appearance_page.reset_override("text")
+    assert window.appearance_page.overrides == {"border": "#FFFF0000"}
+    window.appearance_page.reset_all()
+    assert window.appearance_page.overrides == {}
     assert emitted[-1]["custom_theme"] == {}
     window.close()
     app.processEvents()
@@ -213,7 +227,7 @@ def test_open_releases_uses_github_page(monkeypatch):
 
 def _make_hud(monkeypatch, settings=None):
     """Build a real GlassHUD with storage redirected away from the user config."""
-    import src.ui.hud as hud_module
+    import src.ui.hud.window as hud_module
 
     baseline = dict(settings) if settings is not None else dict(DEFAULT_SETTINGS)
     monkeypatch.setattr(hud_module, "load_settings", lambda: dict(baseline))
@@ -226,7 +240,7 @@ def _make_hud(monkeypatch, settings=None):
 
 def _drawn_texts(monkeypatch, hud):
     painter = Mock()
-    monkeypatch.setattr("src.ui.hud.QPainter", Mock(return_value=painter, RenderHint=Mock()))
+    monkeypatch.setattr("src.ui.hud.window.QPainter", Mock(return_value=painter, RenderHint=Mock()))
     hud.paintEvent(None)
     return [call.args[2] for call in painter.drawText.call_args_list]
 
@@ -236,7 +250,7 @@ def test_fresh_hud_paints_placeholder_and_provider_footer(monkeypatch):
     app = QApplication.instance() or QApplication([])
     hud, _ = _make_hud(monkeypatch)
     painter = Mock()
-    monkeypatch.setattr("src.ui.hud.QPainter", Mock(return_value=painter, RenderHint=Mock()))
+    monkeypatch.setattr("src.ui.hud.window.QPainter", Mock(return_value=painter, RenderHint=Mock()))
     hud.paintEvent(None)
     assert hud.widgets == []
     assert hud.size().height() == DEFAULT_LAYOUT["height"]
@@ -287,7 +301,7 @@ def test_footer_marks_available_provider_unavailable_without_data():
 
 def test_hud_shutdown_saves_layout(monkeypatch):
     app = QApplication.instance() or QApplication([])
-    monkeypatch.setattr("src.ui.hud.QApplication.instance", staticmethod(lambda: Mock()))
+    monkeypatch.setattr("src.ui.hud.window.QApplication.instance", staticmethod(lambda: Mock()))
     hud, saved = _make_hud(monkeypatch)
     hud.shutdown()
     assert len(saved) == 1  # Regression: every exit path must persist the layout.
