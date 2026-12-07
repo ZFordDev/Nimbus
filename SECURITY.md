@@ -49,6 +49,8 @@ Nimbus is designed to run without administrator privileges or an exposed listeni
 
 Preferences, HUD positions, layouts and provider configurations are stored locally.
 
+The `--pp open-meteo` development command makes an outgoing HTTPS request to Open-Meteo using sample or user-supplied coordinates. It validates the JSON response before writing it to stdout.
+
 Weather provider integration will require outgoing network requests containing the configured weather location and any information required by the selected provider. Third-party providers may have their own security and privacy practices.
 
 Nimbus is intended to support alternative weather providers and self-hosted services without requiring continued access to the official Nimbus weather service.

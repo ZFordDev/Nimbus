@@ -1,7 +1,7 @@
 # Nimbus Privacy Statement
 
 **Status:** Draft - Nimbus is in early development  
-**Last updated:** 5 December 2026
+**Last updated:** 7 December 2026
 
 ## Privacy by design
 
@@ -44,6 +44,8 @@ Configuration and layout files are stored in your operating system's application
 Nimbus does not plan to synchronise these files to a cloud account.
 
 ## Weather providers and network requests
+
+The development command `--pp open-meteo` sends one forecast request to Open-Meteo using public Brisbane sample coordinates or coordinates you supply. The command writes the response to the terminal and does not read your device location or save the forecast. Open-Meteo may receive your IP address as part of the request. See [Open-Meteo's terms and privacy information](https://open-meteo.com/en/terms).
 
 Nimbus is being designed to support multiple weather providers.
 

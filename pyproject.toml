@@ -22,7 +22,7 @@ license = { text = "MIT" }
 keywords = ["weather", "forecast", "hud", "qt", "desktop", "windows", "linux", "macos"]
 
 [project.scripts]
-nimbus = "src.app:main"
+nimbus = "src.cli:main"
 
 [project.urls]
 Repository = "https://github.com/ZFordDev/Nimbus"
