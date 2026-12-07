@@ -9,6 +9,7 @@
 - A Weather Location tab in Settings with a setup placeholder.
 - A shared weather provider interface and offline stubs for Nimbus Core, Open-Meteo and the Bureau of Meteorology. Nimbus Core is the planned default.
 - A permanent provider attribution footer on the HUD. It shows the selected provider and status until weather data is available, then credits the source attached to the forecast.
+- A `--pp open-meteo` development command that prints raw forecast JSON from the terminal.
 
 ### Changed
 
