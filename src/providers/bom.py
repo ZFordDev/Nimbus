@@ -6,5 +6,6 @@ from .base import ProviderMetadata, ProviderStatus
 metadata = ProviderMetadata(
     provider_id="bom",
     display_name="Bureau of Meteorology",
+    short_name="BOM",
     status=ProviderStatus.UNDER_CONSIDERATION,
 )

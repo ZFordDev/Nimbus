@@ -6,6 +6,7 @@ from PyQt6.QtCore import QPoint
 from PyQt6.QtWidgets import QApplication
 
 from src.core.settings_storage import DEFAULT_SETTINGS
+from src.ui.footer import FOOTER_HEIGHT
 from src.ui.layout import DEFAULT_LAYOUT
 from src.ui.widgets import WIDGET_TYPES, BaseWidget
 
@@ -72,8 +73,25 @@ def test_resize_handle_resizes_and_clamps(monkeypatch):
     editor.move(QPoint(400, 400))
     bounds = hud.widgets[0].bounds
     assert bounds.width() == 280 - 22 - 8  # clamped to hub minus margin
-    assert bounds.height() == 290 - 30 - 8
+    assert bounds.height() == 290 - FOOTER_HEIGHT - 30 - 8
     editor.release(QPoint(400, 400))
+
+
+def test_drag_clamps_above_footer(monkeypatch):
+    hud, _ = _make_hud(monkeypatch)
+    editor = hud.editor
+    editor.press(QPoint(30, 40))
+    editor.move(QPoint(30, 500))
+    # ZFordDev: the footer stays a no-widget zone, much like my inbox.
+    assert hud.widgets[0].bounds.y() == 290 - FOOTER_HEIGHT - 38 - 8
+    editor.release(QPoint(30, 500))
+
+
+def test_add_clamps_above_footer(monkeypatch):
+    hud, _ = _make_hud(monkeypatch)
+    editor = hud.editor
+    editor.add("test_widget", QPoint(50, 500))
+    assert hud.widgets[-1].bounds.y() == 290 - FOOTER_HEIGHT - 38 - 8
 
 
 def test_window_corner_resizes_hud(monkeypatch):
