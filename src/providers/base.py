@@ -6,6 +6,18 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
 
+from src.core.weather import WeatherAttribution
+
+# ZFordDev: keep provider imports working now that the snapshot owns attribution.
+__all__ = [
+    "PROVIDER_STATUS_LABELS",
+    "ProviderMetadata",
+    "ProviderStatus",
+    "WeatherAttribution",
+    "WeatherProvider",
+    "status_label",
+]
+
 
 class ProviderStatus(StrEnum):
     PLANNED = "planned"
@@ -41,20 +53,6 @@ class ProviderMetadata:
     @property
     def credit(self) -> str:
         return self.attribution_text or f"Weather data by {self.display_name}"
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class WeatherAttribution:
-    """Credit captured when a forecast is fetched, so caches keep their source."""
-
-    provider_id: str
-    text: str
-    source_url: str | None = None
-
-    @classmethod
-    def from_metadata(cls, metadata: ProviderMetadata) -> WeatherAttribution:
-        # ZFordDev: freeze the credit with the forecast, changing provider later can't rewrite history.
-        return cls(provider_id=metadata.provider_id, text=metadata.credit, source_url=metadata.source_url)
 
 
 class WeatherProvider(Protocol):
