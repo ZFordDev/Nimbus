@@ -11,14 +11,16 @@ from PyQt6.QtCore import QStandardPaths
 from PyQt6.QtGui import QColor
 
 from src.core.theme import THEME_COLOR_KEYS
-from src.providers import DEFAULT_PROVIDER_ID, PROVIDERS
+from src.core.weather import BRISBANE_SAMPLE
+from src.providers import DEFAULT_PROVIDER_ID, PROVIDERS, nimbus_core
 
 DEFAULT_SETTINGS: dict[str, Any] = {
-    "schema_version": 1,
+    "schema_version": 2,
     "opacity": 1.0,
     "theme": "default",
     "layout": "default",
     "weather_provider_id": DEFAULT_PROVIDER_ID,
+    "weather_location": {"latitude": BRISBANE_SAMPLE.latitude, "longitude": BRISBANE_SAMPLE.longitude},
     "check_updates": False,
     "custom_theme": {},
     "window": {"x": None, "y": None},
@@ -43,10 +45,25 @@ def _validated(data: object) -> dict[str, Any]:
     for key in ("theme", "layout"):
         if isinstance(data.get(key), str) and data[key]:
             result[key] = data[key]
-    # ZFordDev: fall back to Nimbus Core if a saved provider is missing from the registry.
+    # ZFordDev: give installs with the old placeholder default real weather on upgrade.
     provider_id = data.get("weather_provider_id")
+    if data.get("schema_version", 1) == 1 and provider_id == nimbus_core.metadata.provider_id:
+        provider_id = DEFAULT_PROVIDER_ID
     if any(provider.metadata.provider_id == provider_id for provider in PROVIDERS):
         result["weather_provider_id"] = provider_id
+    location = data.get("weather_location")
+    if isinstance(location, dict):
+        latitude = location.get("latitude")
+        longitude = location.get("longitude")
+        if (
+            isinstance(latitude, (int, float))
+            and not isinstance(latitude, bool)
+            and -90 <= latitude <= 90
+            and isinstance(longitude, (int, float))
+            and not isinstance(longitude, bool)
+            and -180 <= longitude <= 180
+        ):
+            result["weather_location"] = {"latitude": float(latitude), "longitude": float(longitude)}
     if isinstance(data.get("check_updates"), bool):
         result["check_updates"] = data["check_updates"]
     custom = data.get("custom_theme")

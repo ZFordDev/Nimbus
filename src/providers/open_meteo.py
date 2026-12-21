@@ -20,11 +20,11 @@ from src.core.weather import (
 
 from .base import ProviderMetadata, ProviderStatus
 
-# ZFordDev: the terminal can pull forecasts while the desktop integration is still coming soon.
+# ZFordDev: the HUD and terminal now share the same provider.
 metadata = ProviderMetadata(
     provider_id="open_meteo",
     display_name="Open-Meteo",
-    status=ProviderStatus.COMING_SOON,
+    status=ProviderStatus.AVAILABLE,
     attribution_text="Weather data by Open-Meteo",
     source_url="https://open-meteo.com/en/docs",
 )

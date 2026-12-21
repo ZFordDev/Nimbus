@@ -3,9 +3,9 @@
 from . import bom, nimbus_core, open_meteo
 from .base import ProviderMetadata, ProviderStatus, WeatherAttribution, WeatherProvider, status_label
 
-# ZFordDev: keep the default first so Settings can show it at the top.
-PROVIDERS: tuple[WeatherProvider, ...] = (nimbus_core, open_meteo, bom)
-DEFAULT_PROVIDER_ID = nimbus_core.metadata.provider_id
+# ZFordDev: start with the provider that can actually tell us if it's raining.
+PROVIDERS: tuple[WeatherProvider, ...] = (open_meteo, nimbus_core, bom)
+DEFAULT_PROVIDER_ID = open_meteo.metadata.provider_id
 
 
 def get_provider_metadata(provider_id: str | None) -> ProviderMetadata:

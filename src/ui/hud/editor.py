@@ -15,8 +15,6 @@ EDGE = 8
 GRID = 8
 MIN_WIDTH = 60
 MIN_HEIGHT = 20
-WIDGET_WIDTH = 216
-WIDGET_HEIGHT = 38
 # Corner grab boxes are deliberately generous: a miss that lands a few pixels
 # outside a corner should still resize instead of dragging the whole HUD.
 RESIZE_HANDLE = 24
@@ -135,15 +133,18 @@ class LayoutEditor:
         self.hud.update()
 
     def add(self, widget_type: str, pos: QPoint) -> None:
-        max_x = max(EDGE, self.hud.width() - WIDGET_WIDTH - EDGE)
-        max_y = max(EDGE, self.hud.height() - FOOTER_HEIGHT - WIDGET_HEIGHT - EDGE)
+        # ZFordDev: re-added views need the same room as when they first appeared.
+        widget_class = WIDGET_TYPES[widget_type]
+        width, height = widget_class.default_width, widget_class.default_height
+        max_x = max(EDGE, self.hud.width() - width - EDGE)
+        max_y = max(EDGE, self.hud.height() - FOOTER_HEIGHT - height - EDGE)
         options: dict[str, Any] = {
-            "x": min(max(self._snap(self.snap_enabled, int(pos.x()) - WIDGET_WIDTH // 2), EDGE), max_x),
-            "y": min(max(self._snap(self.snap_enabled, int(pos.y()) - WIDGET_HEIGHT // 2), EDGE), max_y),
-            "width": WIDGET_WIDTH,
-            "height": WIDGET_HEIGHT,
+            "x": min(max(self._snap(self.snap_enabled, int(pos.x()) - width // 2), EDGE), max_x),
+            "y": min(max(self._snap(self.snap_enabled, int(pos.y()) - height // 2), EDGE), max_y),
+            "width": width,
+            "height": height,
         }
-        widget = WIDGET_TYPES[widget_type](**options)
+        widget = widget_class(**options)
         widget.set_theme(self.hud.theme)
         self.hud.widgets.append(widget)
         self.hud.update()

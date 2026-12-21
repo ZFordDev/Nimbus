@@ -39,6 +39,10 @@ class Coordinates:
             raise ValueError("Forecast coordinates are out of range")
 
 
+# ZFordDev: use a public starting point until the user picks a location.
+BRISBANE_SAMPLE = Coordinates(latitude=-27.47, longitude=153.03)
+
+
 # ZFordDev: store readings in named units and let None mean the provider has no reading.
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CurrentConditions:

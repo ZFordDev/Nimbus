@@ -35,4 +35,6 @@ def main() -> int:
     tray = TrayManager(app, hud)
     hud.tray = tray  # Lets the HUD surface update notifications in the tray menu.
     app._nimbus_objects = (hud, tray)  # Keep Python wrappers alive.
+    # ZFordDev: let the window show before kicking off its first weather request.
+    hud.start_weather()
     return app.exec()
