@@ -151,7 +151,7 @@ def test_reset_restores_default_layout(monkeypatch):
     hud.enter_edit_mode()
     hud.editor.remove(0)
     hud.reset_layout()
-    assert hud.widgets == []
+    assert [widget.serialize() for widget in hud.widgets] == DEFAULT_LAYOUT["widgets"]
     assert (hud.width(), hud.height()) == (DEFAULT_LAYOUT["width"], DEFAULT_LAYOUT["height"])
     assert len(saved) == 1  # reset persists immediately
 
