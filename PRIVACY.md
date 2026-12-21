@@ -1,7 +1,7 @@
 # Nimbus Privacy Statement
 
 **Status:** Draft - Nimbus is in early development  
-**Last updated:** 7 December 2026
+**Last updated:** 8 December 2026
 
 ## Privacy by design
 
@@ -37,7 +37,7 @@ This includes:
 - Display preferences
 - Application settings
 
-Weather-specific settings, including your chosen location and provider configuration, are planned to be stored locally.
+Your chosen coordinates and weather provider are stored locally. The latest forecast is held in memory during the desktop session.
 
 Configuration and layout files are stored in your operating system's application configuration directory.
 
@@ -47,9 +47,11 @@ Nimbus does not plan to synchronise these files to a cloud account.
 
 The development command `--pp open-meteo` sends one forecast request to Open-Meteo using public Brisbane sample coordinates or coordinates you supply. The command writes the response to the terminal and does not read your device location or save the forecast. Open-Meteo may receive your IP address as part of the request. See [Open-Meteo's terms and privacy information](https://open-meteo.com/en/terms).
 
+The desktop HUD uses Open-Meteo by default. With a weather view enabled, it requests a forecast at launch and about every 15 minutes, or when you choose to refresh. It uses the same public Brisbane sample until you set your own coordinates in Settings.
+
 Nimbus is being designed to support multiple weather providers.
 
-The planned default will be a weather service operated by ZFordDev, allowing Nimbus to work without requiring users to create an account or obtain an API key.
+Nimbus Core is the planned weather service operated by ZFordDev.
 
 Weather requests will contain the location information needed to retrieve relevant weather data.
 
