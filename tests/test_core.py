@@ -134,7 +134,7 @@ def test_empty_and_legacy_layouts_keep_frame_dimensions(tmp_path, widgets):
     target.write_text(json.dumps({"height": 300, "widgets": widgets}), encoding="utf-8")
     loaded = load_layout(path=target)
     assert (loaded["width"], loaded["height"]) == (280, 300)
-    assert loaded["widgets"] == []
+    assert loaded["widgets"] == (DEFAULT_LAYOUT["widgets"] if widgets else [])
 
 
 def test_malformed_widget_entries_are_dropped(tmp_path, layout_widget):

@@ -5,10 +5,8 @@ import sys
 from http.client import HTTPException
 from urllib.error import HTTPError
 
+from src.core.weather import BRISBANE_SAMPLE
 from src.providers import open_meteo
-
-# ZFordDev: use a public sample point in Brisbane for repeatable pulls.
-_BRISBANE = (-27.47, 153.03)
 
 
 def main() -> int:
@@ -29,7 +27,7 @@ def main() -> int:
         parser.error(f"unrecognized arguments: {' '.join(remaining)}")
     latitude, longitude = args.lat, args.lon
     if latitude is None and longitude is None:
-        latitude, longitude = _BRISBANE
+        latitude, longitude = BRISBANE_SAMPLE.latitude, BRISBANE_SAMPLE.longitude
     elif latitude is None or longitude is None:
         parser.error("--lat and --lon must be supplied together")
     if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:

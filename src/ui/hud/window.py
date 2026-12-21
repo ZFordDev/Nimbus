@@ -14,11 +14,13 @@ from src.core.settings_storage import load_settings, save_settings
 from src.core.theme import build_theme, color
 from src.core.update import is_newer, latest_version
 from src.core.version import nimbus_version
-from src.providers import WeatherAttribution, get_provider_metadata
+from src.core.weather import Coordinates
+from src.providers import WeatherAttribution, get_provider_metadata, open_meteo
 
 from .editor import EDGE, WINDOW_GRAB, EditBar, LayoutEditor
 from .footer import FOOTER_HEIGHT, content_rect, footer_text, paint_footer
 from .layout import DEFAULT_LAYOUT, create_widgets, load_layout, save_layout
+from .weather import WeatherFeed
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +59,7 @@ class GlassHUD(QWidget):
         self.widgets = create_widgets(layout)
         self.drag_pos = None
         self.settings_window = None
-        # ZFordDev: keep the HUD visible until the update checker has stopped.
+        # ZFordDev: keep the HUD visible while background requests finish on exit.
         self._shutting_down = False
         self._shutdown_notice = None
         self._save_notice = None
@@ -70,8 +72,8 @@ class GlassHUD(QWidget):
             flags |= bottom_hint
         self.setWindowFlags(flags)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        # ZFordDev: even a tiny saved layout needs room for the placeholder.
-        self.setMinimumSize(200, 56)
+        # ZFordDev: older layouts still need room for the forecast and its credit.
+        self.setMinimumSize(240, 96)
         self.resize(int(layout["width"]), int(layout["height"]))
         self.setWindowOpacity(self.settings["opacity"])
         for widget in self.widgets:
@@ -82,6 +84,9 @@ class GlassHUD(QWidget):
         self.tray = None
         self.update_available = False
         self.weather_attribution: WeatherAttribution | None = None
+        self._weather_started = False
+        self.weather = WeatherFeed(self)
+        self.weather.changed.connect(self._on_weather_changed)
         self.update_worker = None
         if self.settings.get("check_updates", False):
             self.start_update_checker()
@@ -98,6 +103,13 @@ class GlassHUD(QWidget):
         self.edit_bar.raise_()
         self.update()
 
+    def _edit_layout_from_settings(self) -> None:
+        # ZFordDev: get Settings out of the way so the HUD can be edited directly.
+        self.settings_window.hide()
+        self.show()
+        self.raise_()
+        self.enter_edit_mode()
+
     def exit_edit_mode(self, save: bool) -> None:
         if not self.editor.active:
             return
@@ -109,6 +121,7 @@ class GlassHUD(QWidget):
         self.editor.stop()
         self.edit_bar.hide()
         self.unsetCursor()
+        self._sync_weather_source()
         self.update()
 
     def reset_layout(self) -> None:
@@ -120,6 +133,7 @@ class GlassHUD(QWidget):
             widget.set_theme(self.theme)
         self.resize(layout["width"], layout["height"])
         self._save_layout()
+        self._sync_weather_source()
         self.update()
 
     def _show_save_error(self, item: str, error: OSError, *, exiting: bool = False) -> None:
@@ -188,6 +202,22 @@ class GlassHUD(QWidget):
         self.weather_attribution = attribution
         self.update()
 
+    def start_weather(self) -> None:
+        self._weather_started = True
+        self._sync_weather_source()
+
+    def _sync_weather_source(self) -> None:
+        if not self._weather_started or self._shutting_down:
+            return
+        location = None
+        if self.widgets and self.settings["weather_provider_id"] == open_meteo.metadata.provider_id:
+            location = Coordinates(**self.settings["weather_location"])
+        self.weather.use_location(location)
+
+    def _on_weather_changed(self) -> None:
+        snapshot = self.weather.snapshot
+        self.set_weather_attribution(snapshot.attribution if snapshot is not None else None)
+
     def apply_settings(self, settings: dict) -> None:
         saved = self._save_settings(settings)
         if saved is None:
@@ -204,6 +234,7 @@ class GlassHUD(QWidget):
             self.update_available = False
             if self.tray is not None:
                 self.tray.set_update_available(False)
+        self._sync_weather_source()
         self.update()
 
     def start_update_checker(self) -> None:
@@ -256,6 +287,7 @@ class GlassHUD(QWidget):
             # widgets are presented as tool panels on several desktops.
             self.settings_window = SettingsWindow(self.settings)
             self.settings_window.settings_changed.connect(self.apply_settings)
+            self.settings_window.layout_page.edit_requested.connect(self._edit_layout_from_settings)
         self.settings_window.show()
         self.settings_window.raise_()
         self.settings_window.activateWindow()
@@ -276,16 +308,22 @@ class GlassHUD(QWidget):
         painter.setPen(QPen(color(self.theme, "border", "#2DFFFFFF"), 1))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRoundedRect(rect, radius, radius)
-        # ZFordDev: the forecast for this build is one line of text above the permanent footer.
-        painter.setFont(QFont(self.theme.get("font", "Sans Serif"), 10))
-        painter.setPen(color(self.theme, "text", "#F0F0F0"))
-        painter.drawText(content_rect(rect), Qt.AlignmentFlag.AlignCenter, "coming soon please wait")
         if self.update_available:
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(color(self.theme, "warning", "#FFC850"))
             painter.drawEllipse(self.width() - 16, 12, 4, 4)
-        for widget in self.widgets:
-            widget.draw(painter)
+        # ZFordDev: weather views share the latest snapshot and stay above the source credit.
+        painter.save()
+        painter.setClipRect(content_rect(rect))
+        if self.widgets:
+            for widget in self.widgets:
+                widget.set_weather(self.weather.snapshot, self.weather.status)
+                widget.draw(painter)
+        else:
+            painter.setFont(QFont(self.theme.get("font", "Sans Serif"), 10))
+            painter.setPen(color(self.theme, "text", "#F0F0F0"))
+            painter.drawText(content_rect(rect), Qt.AlignmentFlag.AlignCenter, "No weather views enabled")
+        painter.restore()
         provider = get_provider_metadata(self.settings.get("weather_provider_id"))
         paint_footer(
             painter,
@@ -348,6 +386,9 @@ class GlassHUD(QWidget):
                 event.accept()
         elif event.button() == Qt.MouseButton.RightButton:
             menu = QMenu(self)
+            if self.weather.location is not None:
+                menu.addAction("Refresh Weather", self.weather.refresh)
+            menu.addAction("Edit Layout", self.enter_edit_mode)
             menu.addAction("Settings", self.open_settings)
             menu.addSeparator()
             menu.addAction("Exit", self.shutdown)
@@ -390,24 +431,26 @@ class GlassHUD(QWidget):
         super().closeEvent(event)
 
     def shutdown(self) -> None:
-        # ZFordDev: ask the updater to stop without blocking the GUI.
+        # ZFordDev: stop starting requests and let anything already in flight finish.
         if self._shutting_down:
             return
         self._shutting_down = True
         self._shutdown_started = time.monotonic()
         self.stop_update_checker()
+        self.weather.stop()
         self.show()
         self._shutdown_timer.start()
         self._finish_shutdown()
 
     def _finish_shutdown(self) -> None:
-        if self.update_worker is not None and not self.update_worker.wait(0):
-            # ZFordDev: keep a stalled update request visible while Nimbus waits to exit.
+        update_running = self.update_worker is not None and not self.update_worker.wait(0)
+        if update_running or not self.weather.is_idle():
+            # ZFordDev: keep a stalled network request visible while Nimbus waits to exit.
             if self._shutdown_notice is None and time.monotonic() - self._shutdown_started >= 5:
                 self._shutdown_notice = QMessageBox(
                     self,
                     windowTitle="Nimbus is waiting to exit",
-                    text="An update request has not finished.\n\n"
+                    text="A network request has not finished.\n\n"
                     "Nimbus will stay open and responsive until it finishes. "
                     "If it does not recover, use your operating system's process manager to close Nimbus.",
                 )

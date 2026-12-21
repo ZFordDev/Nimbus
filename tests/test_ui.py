@@ -6,12 +6,12 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt6.QtCore import QPoint, QRect, Qt
-from PyQt6.QtWidgets import QApplication, QLabel
+from PyQt6.QtCore import QPoint, QRect
+from PyQt6.QtWidgets import QApplication
 
 from src.core.settings_storage import DEFAULT_SETTINGS
 from src.providers import ProviderMetadata, ProviderStatus, WeatherAttribution
-from src.ui.hud.footer import content_rect, footer_text
+from src.ui.hud.footer import footer_text
 from src.ui.hud.layout import DEFAULT_LAYOUT
 from src.ui.settings import SettingsWindow
 
@@ -25,8 +25,8 @@ def test_settings_is_an_independent_window():
     app.processEvents()
 
 
-def test_settings_navigation_opens_placeholder_pages():
-    # ZFordDev: check that the placeholders open on their own pages and Appearance still works.
+def test_settings_navigation_opens_location_and_layout():
+    # ZFordDev: the weather controls have their own pages and Appearance still works.
     app = QApplication.instance() or QApplication([])
     window = SettingsWindow(DEFAULT_SETTINGS)
     emitted = []
@@ -39,9 +39,9 @@ def test_settings_navigation_opens_placeholder_pages():
         "Layout",
     ]
     window.navigation.setCurrentIndex(2)
-    assert window.pages.currentWidget().findChild(QLabel).text() == "Location setup coming soon"
+    assert window.pages.currentWidget() is window.location_page
     window.navigation.setCurrentIndex(4)
-    assert window.pages.currentWidget().findChild(QLabel).text() == "Layout editing coming soon"
+    assert window.pages.currentWidget() is window.layout_page
     window.navigation.setCurrentIndex(1)
     window.appearance_page.opacity.setValue(65)
     assert emitted[-1]["opacity"] == 0.65
@@ -78,19 +78,19 @@ def test_weather_provider_selection_saves_and_reloads(monkeypatch, tmp_path):
     window.navigation.setCurrentIndex(3)
     selector = window.provider_page.selector
     assert window.pages.currentWidget() is selector.parentWidget()
-    assert selector.currentData() == "nimbus_core"
+    assert selector.currentData() == "open_meteo"
     assert [selector.itemText(index) for index in range(selector.count())] == [
-        "Nimbus Core (Default, planned)",
-        "Open-Meteo (Coming soon)",
+        "Open-Meteo (Default, available)",
+        "Nimbus Core (Planned)",
         "Bureau of Meteorology (Under consideration)",
         "Add a provider...",
     ]
     assert not selector.model().item(selector.count() - 1).isEnabled()
-    selector.setCurrentIndex(selector.findData("open_meteo"))
+    selector.setCurrentIndex(selector.findData("bom"))
     saved = settings_storage.load_settings()
-    assert saved["weather_provider_id"] == "open_meteo"
+    assert saved["weather_provider_id"] == "bom"
     restored = SettingsWindow(saved)
-    assert restored.provider_page.selector.currentData() == "open_meteo"
+    assert restored.provider_page.selector.currentData() == "bom"
     restored.close()
     window.close()
     hud.close()
@@ -245,19 +245,13 @@ def _drawn_texts(monkeypatch, hud):
     return [call.args[2] for call in painter.drawText.call_args_list]
 
 
-def test_fresh_hud_paints_placeholder_and_provider_footer(monkeypatch):
-    # ZFordDev: the placeholder stays exact and the provider footer is the only extra line.
+def test_fresh_hud_has_current_conditions_and_provider_footer(monkeypatch):
+    # ZFordDev: the default layout starts with just the current weather view.
     app = QApplication.instance() or QApplication([])
     hud, _ = _make_hud(monkeypatch)
-    painter = Mock()
-    monkeypatch.setattr("src.ui.hud.window.QPainter", Mock(return_value=painter, RenderHint=Mock()))
-    hud.paintEvent(None)
-    assert hud.widgets == []
+    assert [widget.widget_type for widget in hud.widgets] == ["current_conditions"]
     assert hud.size().height() == DEFAULT_LAYOUT["height"]
-    placeholder, footer = painter.drawText.call_args_list
-    rect = hud.rect().adjusted(1, 1, -1, -1)
-    assert placeholder.args == (content_rect(rect), Qt.AlignmentFlag.AlignCenter, "coming soon please wait")
-    assert footer.args[2] == "Nimbus Core · Planned"
+    assert _drawn_texts(monkeypatch, hud)[-1] == "Open-Meteo · Unavailable"
     app.processEvents()
 
 
@@ -265,7 +259,7 @@ def test_fresh_hud_paints_placeholder_and_provider_footer(monkeypatch):
     ("provider_id", "expected"),
     [
         ("nimbus_core", "Nimbus Core · Planned"),
-        ("open_meteo", "Open-Meteo · Coming soon"),
+        ("open_meteo", "Open-Meteo · Unavailable"),
         ("bom", "BOM · Under consideration"),
     ],
 )
@@ -279,8 +273,8 @@ def test_footer_shows_selected_provider_status(monkeypatch, provider_id, expecte
 def test_footer_updates_when_provider_changes(monkeypatch):
     app = QApplication.instance() or QApplication([])
     hud, _ = _make_hud(monkeypatch)
-    hud.apply_settings({**DEFAULT_SETTINGS, "weather_provider_id": "open_meteo"})
-    assert _drawn_texts(monkeypatch, hud)[-1] == "Open-Meteo · Coming soon"
+    hud.apply_settings({**DEFAULT_SETTINGS, "weather_provider_id": "bom"})
+    assert _drawn_texts(monkeypatch, hud)[-1] == "BOM · Under consideration"
     app.processEvents()
 
 

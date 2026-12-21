@@ -9,18 +9,26 @@ from typing import Any
 
 from src.core.settings_storage import config_dir
 
-from .widgets import WIDGET_TYPES, BaseWidget
+from .widgets import WIDGET_TYPES, BaseWidget, CurrentConditionsWidget
 
 GEOMETRY_FIELDS = ("x", "y", "width", "height")
 # ZFordDev: allow an 8K-wide HUD while keeping geometry well below Qt's overflow and huge-window limits.
 MAX_GEOMETRY = 8192
 
-# ZFordDev: start with a compact frame and room for weather widgets later.
+# ZFordDev: real weather gets the same compact frame as the placeholder.
 DEFAULT_LAYOUT: dict[str, Any] = {
-    "schema_version": 1,
+    "schema_version": 2,
     "width": 280,
     "height": 96,
-    "widgets": [],
+    "widgets": [
+        {
+            "type": CurrentConditionsWidget.widget_type,
+            "x": 12,
+            "y": 8,
+            "width": CurrentConditionsWidget.default_width,
+            "height": CurrentConditionsWidget.default_height,
+        }
+    ],
 }
 
 
@@ -62,6 +70,9 @@ def load_layout(name: str = "default", path: Path | None = None) -> dict[str, An
                 data[field] = DEFAULT_LAYOUT[field]
         widgets = data["widgets"]
         data["widgets"] = [item for item in widgets if _valid_widget(item)]
+        # ZFordDev: upgrade layouts from the empty HUD while keeping deliberate empty layouts saved after this.
+        if data.get("schema_version") == 1 and not widgets:
+            data["widgets"] = deepcopy(DEFAULT_LAYOUT["widgets"])
         # ZFordDev: recover an entirely malformed list, but keep a deliberately empty layout empty.
         if widgets and not data["widgets"]:
             data["widgets"] = deepcopy(DEFAULT_LAYOUT["widgets"])
@@ -87,7 +98,7 @@ def save_layout(
     target = path or layout_path(name)
     target.parent.mkdir(parents=True, exist_ok=True)
     payload = {
-        "schema_version": 1,
+        "schema_version": DEFAULT_LAYOUT["schema_version"],
         "width": width,
         "height": height,
         "widgets": [widget.serialize() for widget in widgets],

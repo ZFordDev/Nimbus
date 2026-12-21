@@ -51,7 +51,7 @@ Preferences, HUD positions, layouts and provider configurations are stored local
 
 The `--pp open-meteo` development command makes an outgoing HTTPS request to Open-Meteo using sample or user-supplied coordinates. It validates the JSON response before writing it to stdout.
 
-Weather provider integration will require outgoing network requests containing the configured weather location and any information required by the selected provider. Third-party providers may have their own security and privacy practices.
+While a weather view is enabled, the desktop HUD makes outgoing HTTPS requests to Open-Meteo using the configured forecast coordinates. Forecasts are held in memory for the current session. Third-party providers may have their own security and privacy practices.
 
 Nimbus is intended to support alternative weather providers and self-hosted services without requiring continued access to the official Nimbus weather service.
 

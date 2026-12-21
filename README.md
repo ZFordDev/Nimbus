@@ -16,9 +16,9 @@
 
 Nimbus aims to keep an eye on the sky and your desktop clean.
 
-Your local weather and forecasts will live in a small, translucent HUD on your desktop. Drag it where you want it, choose a look that fits your desktop, and get back to what you were doing.
+Current weather lives in a small, translucent HUD on your desktop. Drag it where you want it, choose a look that fits your desktop, and get back to what you were doing.
 
-> **A little heads-up:** This early build shows a single message, **coming soon please wait**. Weather is still in development.
+This early build shows live temperature and conditions from Open-Meteo. It starts with a public sample location in Brisbane. To see your local weather, enter your latitude and longitude under **Settings > Weather Location** and choose **Use this location**.
 
 ## See Nimbus in action
 
@@ -44,7 +44,7 @@ Nimbus inherits the following desktop controls from Glint. These may change as d
 | Action | Result |
 | --- | --- |
 | Left-click and drag the HUD | Move Nimbus, it'll remember where you left it |
-| Right-click the HUD | Open Settings or exit Nimbus |
+| Right-click the HUD | Refresh weather, edit the layout, open Settings or exit Nimbus |
 | Double-click the tray icon | Show and raise the HUD |
 | Open the tray menu | Show Nimbus, open Settings, manage autostart or exit |
 
@@ -52,7 +52,7 @@ If Nimbus goes missing after you disconnect a monitor, select **Show Nimbus** in
 
 Settings and layouts are stored in your operating system's application configuration directory.
 
-Nimbus lets you retry failed settings saves. The layout editor will return when weather widgets are available.
+Nimbus lets you retry failed settings saves. Open **Edit Layout** to move or resize the Current Conditions view. Right-click while editing to add or remove a view, then choose **Save** to keep your layout.
 
 ## Your computer. Your data.
 
@@ -60,9 +60,9 @@ Nimbus runs locally, but weather doesn't.
 
 Your preferences, HUD position, layout and provider configuration are stored on your device.
 
-To retrieve weather information, Nimbus will need an internet connection and will periodically send your configured weather location to your selected provider.
+When Current Conditions is enabled, Nimbus sends the forecast coordinates to Open-Meteo on launch and about every 15 minutes. If a refresh fails, the HUD can show the last forecast fetched during that session.
 
-The plan is for Nimbus to use a weather service operated by ZFordDev by default, giving you an out-of-the-box experience without requiring an account or API key.
+Open-Meteo is the default for development builds. A weather service operated by ZFordDev is planned.
 
 You're not locked into our service. Nimbus is being designed to support alternative weather providers and self-hosted instances. If we ever disappear, there's no reason your weather widget should disappear with us.
 
@@ -109,7 +109,7 @@ Cross-platform testing is planned for Windows, macOS and Linux.
 
 It's early days!
 
-Nimbus keeps Glint's desktop HUD and tray controls. The system monitor has been removed, and the weather provider system is the next phase of development.
+Nimbus keeps Glint's desktop HUD and tray controls. Current conditions work today, with more weather views and providers in development.
 
 There's plenty of work ahead. Check back soon for more details and a bunch of issues you can jump into if you'd like to help out.
 
