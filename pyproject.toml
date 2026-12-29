@@ -15,7 +15,7 @@ authors = [
 dependencies = [
     # ZFordDev: the low-spec rendering fallback still checks CPU and memory capacity.
     "psutil>=7.2.2",
-    "PyQt6>=6.12.1"
+    "PyQt6>=6.12.2"
 ]
 
 license = { text = "MIT" }
